@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.DS_Store
+.venv/
+venv/
+models/
+data/raw/*.zip
+eval/transfer_results.json
