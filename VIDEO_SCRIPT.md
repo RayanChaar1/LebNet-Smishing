@@ -38,17 +38,17 @@ matrix appear.
 
 ## 0:55–1:40 — The finding
 
-> Then I tested it on Lebanese messages — a held-out set I built from the
-> patterns those reports describe, in English, in Arabic, and in Arabizi, which
-> is Arabic written in Latin letters with digits for sounds English doesn't have.
+> Then I tested it on Lebanese messages I'd built from the patterns those reports
+> describe — in English, in Arabic, and in Arabizi, which is Arabic written in
+> Latin letters with digits for sounds English doesn't have.
 >
-> Recall fell from 100% to 56%. On Arabizi it caught one scam in ten. And it was
-> wrongly flagging a third of completely ordinary messages.
+> Recall fell from 100% to 62%. On Arabizi it caught fewer than one scam in five.
+> And it was wrongly flagging almost half of completely ordinary messages.
 >
-> The Arabizi number is the one that matters, and it's easy to misread. It
-> flagged 10% of scams and 12% of normal messages — so it isn't being cautious,
-> it isn't discriminating at all. It calls almost everything safe because it
-> recognises nothing.
+> The Arabizi number is the one that matters, and it's easy to misread. It flagged
+> 19% of scams and 13% of normal messages — so it isn't being cautious, it isn't
+> discriminating at all. It calls almost everything safe because it recognises
+> nothing.
 
 **On screen:** run `python3 eval/run_transfer_eval.py`; highlight the Arabizi row.
 
