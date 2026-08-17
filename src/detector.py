@@ -61,9 +61,35 @@ class Detector:
 
         if language == "en" and self.pipeline is not None:
             label = str(self.pipeline.predict([text])[0])
+            rule = score_message(text)
+            asks = rule.explicit_ask or "url" in rule.signals
+
+            # English is an ensemble of the two components, because measurement
+            # showed each failing in a different direction:
+            #
+            #  * The classifier over-flagged legitimate bills, receipts, telecom
+            #    notices and real OTP texts - the training corpus taught it that
+            #    "institution + money + numbers" is spam. So its verdict is kept
+            #    only when the message actually demands something or carries a
+            #    link. A statement of fact is not a scam.
+            #  * The classifier also under-flagged the recruitment and currency
+            #    lures, which its English training data never contained. The rule
+            #    scorer catches those, so a rule hit can flag on its own.
+            # A bare link must not carry the flag on its own when the message
+            # otherwise reads as a genuine notice: real delivery, appointment and
+            # OTP texts all contain links. Only an actual demand overrides that.
+            informational = rule.benign and not rule.explicit_ask
+            classifier_says_scam = label != HAM and asks and not informational
+            if classifier_says_scam:
+                flagged, reasons, label_out = True, [label], label
+            elif rule.is_scam:
+                flagged, reasons, label_out = True, rule.signals, "smishing"
+            else:
+                flagged, reasons, label_out = False, [], HAM
+
             return Verdict(
-                flagged=label != HAM, label=label, language=language,
-                method="classifier", reasons=[label],
+                flagged=flagged, label=label_out, language=language,
+                method="classifier+rules", reasons=reasons,
             )
 
         verdict: RuleVerdict = score_message(text)

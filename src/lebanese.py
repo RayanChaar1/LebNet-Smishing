@@ -78,13 +78,22 @@ def normalise_arabizi(text: str) -> str:
 # a real OMT receipt mentions money and an institution but never demands a
 # credential under time pressure.
 SIGNALS: dict[str, dict[str, tuple[str, ...]]] = {
+    # Institutions Lebanese scams impersonate: the two telecoms, the money
+    # transfer and wallet services, the major banks, the utility, the couriers,
+    # and the aid agencies. Kept as one deliberately complete list rather than
+    # grown one name at a time whenever a probe slipped through.
     "impersonation": {
-        "en": ("unhcr", "whish", "omt", "alfa", "touch", "bank", "blom", "audi",
-               "byblos", "fransabank", "edl", "ministry", "western union", "moneygram"),
-        "ar": ("المفوضية", "ويش", "بنك", "عودة", "بيبلوس", "ألفا", "الكهرباء",
-               "وزارة", "مصرف", "بلوم"),
-        "arabizi": ("unhcr", "whish", "omt", "alfa", "bank", "audi", "blom",
-                    "kahraba", "wizara", "masref"),
+        "en": ("unhcr", "unicef", "wfp", "whish", "omt", "bob finance", "alfa",
+               "touch", "ogero", "bank", "blom", "audi", "byblos", "fransabank",
+               "bankmed", "sgbl", "credit libanais", "edl", "electricite du liban",
+               "ministry", "western union", "moneygram", "aramex", "libanpost",
+               "dhl", "customs", "isf", "internal security"),
+        "ar": ("المفوضية", "يونيسف", "ويش", "بنك", "عودة", "بيبلوس", "ألفا",
+               "تاتش", "أوجيرو", "الكهرباء", "كهرباء لبنان", "وزارة", "مصرف",
+               "بلوم", "بنكمد", "أرامكس", "ليبان بوست", "الجمارك", "قوى الأمن"),
+        "arabizi": ("unhcr", "whish", "omt", "alfa", "touch", "ogero", "bank",
+                    "audi", "blom", "byblos", "kahraba", "wizara", "masref",
+                    "aramex", "libanpost", "jamerek"),
     },
     "money": {
         "en": ("usd", "dollar", "lbp", "lira", "fresh", "transfer", "cash",
@@ -105,13 +114,89 @@ SIGNALS: dict[str, dict[str, tuple[str, ...]]] = {
     "credential_or_click": {
         "en": ("link", "click", "confirm", "verify", "pin", "otp", "password",
                "code", "id number", "card number", "register", "update", "details",
-               "http", "www", ".com", ".net", ".info", ".co"),
+               "http", "www", ".com", ".net", ".info", ".co",
+               # Reply-to-enrol is the recruitment lure's only "ask".
+               "reply", "send amount", "send work", "send start", "interested"),
         "ar": ("رابط", "اضغط", "أكد", "تحقق", "رمز", "كلمة السر", "بطاقة",
-               "هوية", "سجل", "حدّث", "حدث", "بيانات", "معلوماتك"),
+               "هوية", "سجل", "حدّث", "حدث", "بيانات", "معلوماتك",
+               "أرسل", "ابعت", "حوّل", "حول المبلغ"),
         "arabizi": ("link", "dous", "akked", "code", "pin", "otp", "card",
                     "hawiye", "hawiyetak", "sajjel", "7addes", "ma3loumat",
-                    "dakhkel", "http", "www"),
+                    "dakhkel", "http", "www", "ba3at", "7awwel"),
     },
+    # The recruitment lure (ISF's documented remote-work scheme) impersonates
+    # nobody and sends no link, so it could never reach a threshold built around
+    # those. Its own tell is an unsolicited earnings offer.
+    "recruitment": {
+        "en": ("hiring", "job", "vacancy", "position", "work from home", "remote work",
+               "part time", "online task", "no experience", "earn", "earning",
+               "daily income", "per day", "per task", "paid task", "selected your number"),
+        "ar": ("نوظف", "وظيفة", "عمل عن بعد", "من المنزل", "دوام جزئي", "مهمة",
+               "اربح", "أرباح", "لا حاجة لخبرة", "يومياً", "اخترنا", "تم اختيار رقمك"),
+        "arabizi": ("shaghel", "shughl", "wazife", "part time", "online", "men el bet",
+                    "erba7", "arba7", "mouhimma", "madfou3a", "bel yom",
+                    "nte5abna", "ekhtarna"),
+    },
+    # A threat against an account the recipient already has. This is its own move:
+    # it needs no institution name and no sum of money ("your account has been
+    # suspended, verify your identity"), so folding it into impersonation left a
+    # whole class of message scoring only two signals.
+    "account_threat": {
+        "en": ("account has been", "account is", "suspended", "blocked", "frozen",
+               "terminated", "deactivated", "lose access", "disconnected",
+               "will be closed", "unusual activity", "unauthorised", "unauthorized"),
+        "ar": ("تم تعليق", "معلق", "محجوب", "مجمد", "سيتم قطع", "سيتم إغلاق",
+               "نشاط غير معتاد", "ستفقد", "إلغاء حسابك"),
+        "arabizi": ("m3allaq", "ma7joub", "mjammad", "ra7 yet2ta3", "ra7 yesakker",
+                    "nashat ghayr mou3tad", "tekhsar el wousoul"),
+    },
+    # "Send the money first and we will send it back" - the currency-exchange and
+    # crypto lure specific to the banking collapse.
+    "pay_first": {
+        "en": ("above market rate", "best rate", "limited slots", "limited quantity",
+               "transfer first", "send amount", "instant delivery", "exchange your",
+               "usdt", "crypto", "fresh dollars at"),
+        "ar": ("أفضل سعر", "الكمية محدودة", "حوّل المبلغ", "بدّل ليراتك", "سعر السوق",
+               "تثبيت السعر", "فوري"),
+        "arabizi": ("a7la se3r", "ahla se3r", "kamiye ma7doude", "7awwel hala2",
+                    "baddel el lira", "se3r", "thabbet"),
+    },
+}
+
+# Markers of a genuine informational message. Real security texts *tell* you not
+# to share a code; scams *ask* you to share one. Real receipts state a balance
+# rather than requesting anything. These veto a flag when the message contains
+# no explicit credential request - a link alone is not enough to override them,
+# because legitimate delivery and appointment notices carry links too.
+BENIGN_MARKERS: dict[str, tuple[str, ...]] = {
+    "en": ("do not share", "don't share", "never share", "not share this code",
+           "your new balance", "new balance is", "was made from your account",
+           "out for delivery", "track it at", "track at", "is confirmed for",
+           "no registration needed", "expires in", "valid for"),
+    "ar": ("لا تشاركه", "لا تشارك", "رصيدك الجديد", "قيد التوصيل", "تابعها",
+           "مثبت", "لا حاجة للتسجيل", "تنتهي صلاحيته بعد", "صالح ل"),
+    "arabizi": ("ma tcharko", "ma tcharek", "el rasid el jdid", "rasid",
+                "sale7 la", "3ard jdid", "dous *"),
+}
+
+# An explicit demand that the recipient hand something over or act.
+#
+# These must be *verbs*, not nouns. A real bank OTP text contains the words
+# "one-time password"; it is not asking for one. Matching the bare noun made a
+# genuine OTP message look like a credential request, which is precisely the
+# error this table exists to avoid. Every entry is therefore a demand phrase.
+EXPLICIT_ASK: dict[str, tuple[str, ...]] = {
+    "en": ("verify your", "confirm your", "re-enter", "reenter", "register your",
+           "send your", "share your", "enter your", "update your", "provide your",
+           "submit your", "reply yes", "reply start", "reply work", "reply with",
+           "send work", "send start", "send amount", "send the amount",
+           "transfer first", "deposit", "click here", "follow this link",
+           "claim your", "collect your"),
+    "ar": ("أكد", "تحقق من", "أدخل", "أعد إدخال", "سجل رقم", "أرسل", "ابعت",
+           "حدّث معلومات", "حدث معلومات", "أودع", "حوّل المبلغ", "اضغط",
+           "استلم جائزتك", "سجل بطاقتك"),
+    "arabizi": ("akked", "dakhkel", "sajjel", "ba3at", "7ott el pin", "awda3",
+                "7awwel", "dous 3al link", "fout 3al link", "testelem jeyeztak"),
 }
 
 # A URL is the single strongest tell and is language-independent.
@@ -124,10 +209,17 @@ class RuleVerdict:
     score: int
     signals: list[str]
     language: str
+    explicit_ask: bool = False
+    benign: bool = False
 
     @property
     def label(self) -> str:
         return "smishing" if self.is_scam else "ham"
+
+
+def _matches(text: str, table: dict[str, tuple[str, ...]], language: str) -> bool:
+    terms = set(table.get(language, ())) | set(table["en"])
+    return any(term in text for term in terms)
 
 
 def score_message(text: str, threshold: int = 3, require_ask: bool = True) -> RuleVerdict:
@@ -163,9 +255,21 @@ def score_message(text: str, threshold: int = 3, require_ask: bool = True) -> Ru
         score += 1
         present.append("url")
 
-    asks_for_something = "credential_or_click" in present or "url" in present
+    explicit_ask = _matches(haystack, EXPLICIT_ASK, language)
+    benign = _matches(haystack, BENIGN_MARKERS, language)
+
+    asks_for_something = explicit_ask or "credential_or_click" in present or "url" in present
     is_scam = score >= threshold and (asks_for_something or not require_ask)
 
+    # A genuine informational message (a real OTP telling you not to share it, a
+    # delivery notice with a tracking link, a balance statement) can reach the
+    # threshold on institution + money + urgency. Veto unless it actually demands
+    # a secret: a link on its own is not a demand.
+    if is_scam and benign and not explicit_ask:
+        is_scam = False
+        present.append("vetoed_benign")
+
     return RuleVerdict(
-        is_scam=is_scam, score=score, signals=present, language=language
+        is_scam=is_scam, score=score, signals=present, language=language,
+        explicit_ask=explicit_ask, benign=benign,
     )

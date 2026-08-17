@@ -67,40 +67,40 @@ matrix appear.
 
 ---
 
-## 2:05–2:40 — What worked, and the demo
+## 2:05–2:35 — What worked, and the demo
 
-> Every scam in those reports does the same four things: it impersonates an
+> Every scam in those reports does the same few things: impersonates an
 > institution, mentions money, applies time pressure, and asks you for a code or
 > a click. That structure survives translation, so I scored it directly instead
 > of learning it, and routed messages by language.
->
-> Recall went from 56% to 87%, and false alarms dropped by more than half — 80%
-> recall at zero false alarms on both Arabic and Arabizi.
->
-> Here's the part I care about most.
 
 **On screen — do these two live in the app:**
 
-1. Paste the fake Whish transfer in Arabizi → flagged, with the reasons listed.
+1. Paste the fake Whish transfer in Arabizi → flagged, with reasons listed.
 2. Paste the **real** OMT receipt in Arabizi → not flagged.
 
-> Both mention money. Both name a Lebanese institution. The difference is that
-> only one of them asks you for something — and that single rule is what
-> removed most of the false alarms.
+> Both mention money. Both name a Lebanese institution. Only one asks you for
+> something — and that single rule removed most of the false alarms.
 
 ---
 
-## 2:40–3:00 — Honest close
+## 2:35–3:00 — The part I am most glad I checked
 
-> Two things I'd want a reviewer to know. The scams still slipping through are
-> all one family: the "we're hiring, earn thirty dollars a day" opener that
-> asks for nothing yet, so there's nothing to detect. And my probe set is
-> written by me, not collected, so the real next step is validating this on
-> actual Lebanese messages.
+> After a few rounds of fixing whatever my test set caught, it hit 100% recall
+> and zero false alarms. That felt like the finish line. It was not a result at
+> all — I had been tuning against my own test data.
 >
-> But the main result doesn't depend on my fix at all. A detector trained
-> somewhere else looks excellent and quietly fails exactly where people here are
-> most exposed. That's worth knowing before you ship one.
+> So I wrote a fresh set of Lebanese messages afterwards, ran it once, and
+> committed to publishing whatever it said. The honest number is 74% recall at
+> 19% false alarms. Twenty-six points lower.
+>
+> The best failure: real police and UNHCR messages *warning* people about scams
+> got flagged as scams — because a warning names the same banks, the same
+> urgency, the same PINs as the fraud it warns about.
+>
+> So the finding stands twice over. A detector trained somewhere else fails
+> quietly where people here are most exposed — and a detector tuned on its own
+> test set will lie to you about it.
 
 ---
 

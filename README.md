@@ -56,40 +56,74 @@ training row, so there is no weight for a supervised model to learn. No amount o
 tuning produces Arabic competence from English-only data, and no comparable
 labelled Lebanese corpus is public. Supervised learning has nothing to learn from.
 
-### What actually helps
+### What helps: score the structure instead of the words
 
-Every scam in the documented reports combines the same four moves: **impersonate**
-an institution, invoke **money**, apply **time pressure**, and **ask** for a
-credential or a click. That structure survives translation, so it can be scored
-directly rather than learned. Messages are routed by detected language: English
-to the classifier, Arabic and Arabizi to the knowledge-based scorer.
+Every scam in the documented reports combines the same handful of moves —
+**impersonate** an institution, invoke **money**, apply **time pressure**, threaten
+an **account**, dangle **earnings**, and **ask** for a credential or a click. That
+structure survives translation, so it can be scored directly rather than learned.
+Messages are routed by detected language (99% accurate): English to a classifier +
+rules ensemble, Arabic and Arabizi to the knowledge-based scorer.
 
-| | scam recall | false alarms |
-|---|---|---|
-| classifier only | 56.7% | 33.3% |
-| **routed detector** | **86.7%** | **12.5%** |
+Two design choices did most of the work, and both encode a distinction rather than
+a keyword:
 
-Per language, the routed system reaches **80% recall at 0% false alarms** on both
-Arabic and Arabizi.
+- **An ask is required.** A real electricity bill names an institution, a sum and a
+  deadline — three signals — but never asks for your PIN. Requiring a demand
+  removed most false alarms at no cost to recall.
+- **An ask is a verb, not a noun.** A genuine bank OTP text *contains* the words
+  "one-time password"; it is not requesting one. Matching the bare noun made real
+  OTP messages look like credential requests — the exact error the check existed
+  to prevent.
 
-One design detail carried most of the false-alarm reduction: requiring that the
-message *ask for something*. A real electricity bill names an institution, a sum
-and a deadline — three of the four signals — but never asks for your PIN. Making
-the "ask" mandatory removed the remaining rule-path false positive at **zero**
-cost to recall.
+### The result that matters: I overfitted, and then measured it
 
-### Where it still fails
+This is the most important section of this README.
 
-Both residual failure modes are structural, not random:
+Development used two probe batches. After watching which probes failed, I added
+signal families and fixed logic — four rounds of it. The detector ended up at
+**100% recall and 0% false alarms** on those batches.
 
-- **All 4 missed scams are the same family** (`remote_work_invest`). Its opening
-  message impersonates nobody, contains no link, and asks for nothing — *"we're
-  hiring, earn 30 USD daily, reply YES"*. It is designed to look benign, and it
-  genuinely lacks three of the four signals. The hardest scam to detect is the one
-  that hasn't asked for anything yet.
-- **All 3 remaining false positives are English**, and all come from the trained
-  classifier rather than the rules — legitimate bills and telecom notices that the
-  Mendeley corpus taught it to read as spam. That is a training-domain mismatch.
+That number is worthless as an estimate, because the test sets had been consumed
+as development sets. So I wrote a **third batch after development stopped**,
+containing attack patterns absent from the first two (school fees, fake fines,
+fake charity, insurance, NGO hiring), fresh phrasing for recurring patterns, and
+negatives built to attack the new rules — including *real* public-safety
+advisories about scams. It was evaluated **once**, and nothing was changed
+afterwards.
+
+| batch | status | scam recall | false alarms |
+|---|---|---|---|
+| v1 (54) | development — **fitted** | 100% | 0% |
+| v2 (51) | development — **fitted** | 100% | 0% |
+| **v3 (40)** | **held out, single shot** | **73.7%** | **19.0%** |
+
+The honest headline is **~74% recall at 19% false alarms**, not 100/0. The
+development sets hid a 26-point recall drop. Reporting the fitted score would have
+overstated this system by more than the entire improvement it claims to make.
+
+For reference, the baseline English-only classifier on the same probes: **62%
+recall, 46% false alarms**, against 100% recall in its own distribution.
+
+### Where it fails, and why
+
+**All 5 missed scams are new vocabulary, not new structure** — "dear depositor",
+school fees, insurance renewal, "forward your family size". The four-signal model
+was right; the word lists don't reach phrasing they haven't seen. That is the
+ceiling of knowledge-based detection, and it is why the rule scorer is called a
+stopgap in the code rather than a solution.
+
+**The most instructive false alarms are the real anti-scam advisories.** Genuine
+ISF and UNHCR messages warning people *about* phishing were flagged as phishing.
+A warning necessarily names the same institutions, invokes the same urgency, and
+mentions PINs and OTPs — it is textually near-identical to the thing it warns
+about. Any keyword- or structure-based detector inherits this problem, and it has
+a real cost: the messages most worth delivering are the ones most likely to be
+suppressed.
+
+The remaining two false alarms are legitimate messages that genuinely *do* demand
+action (a university asking a student to confirm a payment plan), which is the
+honest limit of "an ask means a scam".
 
 ## Setup
 
@@ -115,8 +149,8 @@ Everything runs offline on CPU; no API keys.
 | `src/lebanese.py` | Language detection, Arabizi normalisation, the four-signal scorer |
 | `src/detector.py` | Routes each message to whichever component can judge it |
 | `src/app.py` | Streamlit checker with per-signal explanations |
-| `eval/lebanon_probes.jsonl` | 54 held-out Lebanese probes (30 scam / 24 legitimate × 3 languages) |
-| `eval/run_transfer_eval.py` | The transfer-gap measurement, baseline vs routed |
+| `eval/lebanon_probes.jsonl` | 145 Lebanese probes in three batches (v1/v2 development, v3 held out) |
+| `eval/run_transfer_eval.py` | Transfer-gap measurement, baseline vs routed, per batch, with bootstrap CIs |
 
 ## Model selection
 
@@ -137,16 +171,19 @@ complete.
 
 ## Honest limitations
 
-- **The probe set is author-written.** Its scams reproduce patterns documented by
+- **All probes are author-written.** Their scams reproduce patterns documented by
   the ISF, UNHCR and SMEX, but they are not collected messages. They test pattern
-  generalisation, not real traffic.
-- **The lexicon shares that author.** Some of the measured improvement is
-  therefore circular: terms in the scorer can echo phrasing in the probes. The
-  probes were written first and the lexicon drawn from the reports' vocabulary,
-  but that does not eliminate the concern. **Validation on real collected
-  Lebanese messages is the necessary next step**, and the honest headline result
-  here is the *gap* (which needs no lexicon) rather than the size of the fix.
-- **54 probes is small.** The per-language rates carry wide confidence intervals.
+  generalisation, not real traffic. **Validation on real Lebanese messages is the
+  necessary next step.**
+- **The lexicon shares that author**, so even the v3 result is friendlier than
+  reality: I write scam probes in the register I already think in. The most
+  trustworthy number in this repo is therefore still the *transfer gap* on the
+  untouched baseline classifier, which needs no lexicon at all.
+- **The samples are small.** 40 held-out probes puts the v3 recall interval at
+  roughly 53–95%; all reported rates carry bootstrap 95% intervals for that
+  reason, and none of them should be read to a single point.
+- **v1 and v2 scores are fitted, not estimates**, and are reported only to
+  demonstrate the size of that distortion.
 - **The rule scorer is a stopgap**, and named as one in the code. It encodes
   today's documented patterns; attackers change wording, and a lexicon does not
   adapt on its own.

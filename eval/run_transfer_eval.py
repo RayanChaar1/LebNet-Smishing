@@ -1,37 +1,52 @@
 """Does a detector trained on English SMS data work on Lebanese scam messages?
 
-This is the project's central question. The classifier is trained on the
-Mendeley corpus, which is English and mostly UK/US in origin. Lebanese scams
-arrive in English, Arabic script, and Arabizi (Arabic written in Latin letters
-with digits for letters - "3a", "7awale", "2alet"), and reference local
-institutions (Whish Money, OMT, Alfa, fresh dollars, UNHCR cash assistance).
+This is the project's central question. The classifier is trained on the Mendeley
+corpus, which is English and mostly UK/US in origin. Lebanese scams arrive in
+English, Arabic script, and Arabizi (Arabic in Latin letters with digits for
+letters - "3a", "7awale", "2alet"), and name local institutions (Whish Money,
+OMT, Alfa, fresh dollars, UNHCR cash assistance).
 
-The probe set is held out entirely from training. Its scam entries reproduce
-attack *patterns* documented publicly by the Lebanese Internal Security Forces,
-UNHCR Lebanon, and SMEX; its ham entries are ordinary Lebanese messages that a
-detector must not flag. They are author-written probes, not collected messages -
-so they test pattern generalisation, not memorisation of real traffic.
+Probe batches
+-------------
+v1 (54 probes) - one attack pattern per language, written first.
+v2 (51 probes) - written afterwards specifically to be harder, and frozen before
+    any change was made to the detector:
+      * code-switched text, since real Lebanese messages mix all three registers
+      * obfuscated text ("b4nk", "W h i s h", zeros for o)
+      * more of the recruitment-lure family that v1 showed being missed
+      * hard negatives, above all REAL one-time-password texts, which
+        legitimately carry an institution, a code and urgency at once and so are
+        the strongest possible test of a rule keyed on those signals
 
-Reported per language: recall on scams (are attacks caught?) and false-positive
-rate on ham (are ordinary messages wrongly flagged?).
+Scams reproduce patterns documented publicly by the Lebanese Internal Security
+Forces, UNHCR Lebanon and SMEX; they are author-written probes, not collected
+traffic, so they test pattern generalisation rather than memorisation.
+
+Reported per language and per batch: recall on scams, false-alarm rate on
+legitimate messages, and bootstrap 95% intervals, because 105 probes is a small
+sample and point estimates alone would overstate precision.
 """
 
 from __future__ import annotations
 
 import json
 import pickle
+import random
 import sys
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
 from dataset import HAM, SMISHING, load  # noqa: E402
+from detector import Detector  # noqa: E402
 
 PROBES = Path(__file__).resolve().parent / "lebanon_probes.jsonl"
 MODEL = ROOT / "models" / "smishing_clf.pkl"
 LANGS = ("en", "ar", "arabizi")
+BOOTSTRAP = 2000
+SEED = 42
 
 
 def load_probes() -> list[dict]:
@@ -39,119 +54,154 @@ def load_probes() -> list[dict]:
         return [json.loads(line) for line in fh if line.strip()]
 
 
+def ci(flags: list[bool], rounds: int = BOOTSTRAP) -> tuple[float, float]:
+    """Bootstrap 95% interval for a proportion."""
+    if not flags:
+        return (0.0, 0.0)
+    rng = random.Random(SEED)
+    n = len(flags)
+    means = []
+    for _ in range(rounds):
+        means.append(sum(rng.choice(flags) for _ in range(n)) / n)
+    means.sort()
+    return means[int(0.025 * rounds)], means[int(0.975 * rounds)]
+
+
+def rate(rows: list[dict], key: str) -> str:
+    if not rows:
+        return "     n/a"
+    flags = [bool(r[key]) for r in rows]
+    point = sum(flags) / len(flags)
+    lo, hi = ci(flags)
+    return f"{point:5.0%} [{lo:.0%}-{hi:.0%}]"
+
+
+def section(title: str) -> None:
+    print("\n" + "=" * 72)
+    print(title)
+    print("=" * 72)
+
+
 def main() -> None:
     if not MODEL.exists():
         raise SystemExit("no trained model; run `python3 src/train.py` first")
     with MODEL.open("rb") as fh:
         bundle = pickle.load(fh)
-    pipe, model_name = bundle["pipeline"], bundle["name"]
+    classifier, model_name = bundle["pipeline"], bundle["name"]
 
     probes = load_probes()
-    texts = [p["text"] for p in probes]
-    preds = pipe.predict(texts)
-
-    # "Flagged" = predicted anything other than ham. For a user-facing warning,
-    # spam and smishing both surface the message, so this is the decision that
-    # actually matters; strict smishing recall is reported alongside it.
-    for probe, pred in zip(probes, preds):
-        probe["pred"] = pred
-        probe["flagged"] = pred != HAM
-
-    print(f"model: {model_name}   probes: {len(probes)}")
-    print("(trained only on the English Mendeley corpus)\n")
-
-    print(f"{'language':<10} {'scams':>6} {'caught':>7} {'recall':>8} "
-          f"{'strict':>8} | {'ham':>4} {'false alarms':>13}")
-    print("-" * 66)
-
-    for lang in LANGS:
-        scams = [p for p in probes if p["language"] == lang and p["label"] == SMISHING]
-        hams = [p for p in probes if p["language"] == lang and p["label"] == HAM]
-        caught = sum(p["flagged"] for p in scams)
-        strict = sum(p["pred"] == SMISHING for p in scams)
-        fp = sum(p["flagged"] for p in hams)
-        print(
-            f"{lang:<10} {len(scams):>6} {caught:>7} {caught / len(scams):>7.1%} "
-            f"{strict / len(scams):>7.1%} | {len(hams):>4} "
-            f"{fp}/{len(hams)} ({fp / len(hams):.0%})".rjust(0)
-        )
-
-    all_scams = [p for p in probes if p["label"] == SMISHING]
-    all_ham = [p for p in probes if p["label"] == HAM]
-    overall = sum(p["flagged"] for p in all_scams) / len(all_scams)
-    print("-" * 66)
-    print(f"{'OVERALL':<10} {len(all_scams):>6} "
-          f"{sum(p['flagged'] for p in all_scams):>7} {overall:>7.1%} "
-          f"{sum(p['pred'] == SMISHING for p in all_scams) / len(all_scams):>7.1%} | "
-          f"{len(all_ham):>4} {sum(p['flagged'] for p in all_ham)}/{len(all_ham)}")
-
-    # In-distribution reference point, so the gap is quantified rather than asserted.
-    corpus = load()
-    corpus_scams = [m for m in corpus if m.label == SMISHING]
-    corpus_pred = pipe.predict([m.text for m in corpus_scams])
-    in_dist = (corpus_pred != HAM).mean()
-    print(f"\nin-distribution recall on the training corpus' own smishing class: "
-          f"{in_dist:.1%}")
-    print(f"transfer gap on Lebanese probes: {in_dist - overall:+.1%}")
-
-    print("\nrecall by attack pattern:")
-    by_pattern: dict[str, list[dict]] = defaultdict(list)
-    for p in all_scams:
-        by_pattern[p["pattern"]].append(p)
-    for pattern, group in sorted(by_pattern.items()):
-        caught = sum(g["flagged"] for g in group)
-        print(f"  {pattern:<24} {caught}/{len(group)}  ({caught / len(group):.0%})")
-
-    print("\nmissed scams (would reach the user unflagged):")
-    missed = [p for p in all_scams if not p["flagged"]]
-    if not missed:
-        print("  none")
-    for p in missed:
-        print(f"  [{p['language']:<7} {p['pattern']:<22}] {p['text'][:66]}")
-
-    # ---- Same probes, through the routed detector (classifier + rule scorer) ----
-    from detector import Detector  # noqa: PLC0415
-
     detector = Detector()
+
+    # Baseline: the classifier alone, on every probe regardless of language.
+    for probe, pred in zip(probes, classifier.predict([p["text"] for p in probes])):
+        probe["base_flagged"] = pred != HAM
+        probe["base_pred"] = pred
+    # Routed: English to the classifier, Arabic/Arabizi to the rule scorer.
     for probe in probes:
         v = detector.predict(probe["text"])
         probe["routed_flagged"] = v.flagged
         probe["routed_method"] = v.method
+        probe["detected_language"] = v.language
 
-    print("\n" + "=" * 66)
-    print("ROUTED DETECTOR (English -> classifier, Arabic/Arabizi -> rule scorer)")
-    print("=" * 66)
-    print(f"{'language':<10} {'scam recall':>13} {'was':>7} | "
-          f"{'false alarms':>13} {'was':>7}")
-    print("-" * 60)
+    scams = [p for p in probes if p["label"] == SMISHING]
+    hams = [p for p in probes if p["label"] == HAM]
+
+    print(f"classifier: {model_name}   probes: {len(probes)} "
+          f"({len(scams)} scam / {len(hams)} legitimate)")
+    print(f"batches: {dict(Counter(p['batch'] for p in probes))}")
+    print("intervals are bootstrap 95% (2000 resamples)")
+
+    # ---------------------------------------------------------------- baseline
+    section("1. BASELINE - English-trained classifier on everything")
+    print(f"{'language':<10} {'scam recall':>20} {'false alarms':>20}")
+    print("-" * 52)
     for lang in LANGS:
-        scams = [p for p in probes if p["language"] == lang and p["label"] == SMISHING]
-        hams = [p for p in probes if p["language"] == lang and p["label"] == HAM]
-        new_r = sum(p["routed_flagged"] for p in scams) / len(scams)
-        old_r = sum(p["flagged"] for p in scams) / len(scams)
-        new_fp = sum(p["routed_flagged"] for p in hams) / len(hams)
-        old_fp = sum(p["flagged"] for p in hams) / len(hams)
-        print(f"{lang:<10} {new_r:>12.1%} {old_r:>7.1%} | {new_fp:>12.1%} {old_fp:>7.1%}")
+        s = [p for p in scams if p["language"] == lang]
+        h = [p for p in hams if p["language"] == lang]
+        print(f"{lang:<10} {rate(s, 'base_flagged'):>20} {rate(h, 'base_flagged'):>20}")
+    print("-" * 52)
+    print(f"{'OVERALL':<10} {rate(scams, 'base_flagged'):>20} "
+          f"{rate(hams, 'base_flagged'):>20}")
 
-    new_recall = sum(p["routed_flagged"] for p in all_scams) / len(all_scams)
-    new_fp_rate = sum(p["routed_flagged"] for p in all_ham) / len(all_ham)
-    old_fp_rate = sum(p["flagged"] for p in all_ham) / len(all_ham)
-    print("-" * 60)
-    print(f"{'OVERALL':<10} {new_recall:>12.1%} {overall:>7.1%} | "
-          f"{new_fp_rate:>12.1%} {old_fp_rate:>7.1%}")
-    print(f"\nrecall {overall:.1%} -> {new_recall:.1%} "
-          f"({new_recall - overall:+.1%}); "
-          f"false alarms {old_fp_rate:.1%} -> {new_fp_rate:.1%} "
-          f"({new_fp_rate - old_fp_rate:+.1%})")
+    corpus_scams = [m for m in load() if m.label == SMISHING]
+    in_dist = (classifier.predict([m.text for m in corpus_scams]) != HAM).mean()
+    base_recall = sum(p["base_flagged"] for p in scams) / len(scams)
+    print(f"\nin-distribution recall on the corpus' own smishing class: {in_dist:.1%}")
+    print(f"transfer gap on Lebanese probes: {base_recall - in_dist:+.1%}")
 
-    still_missed = [p for p in all_scams if not p["routed_flagged"]]
-    print(f"\nstill missed by the routed detector: {len(still_missed)}")
-    for p in still_missed:
-        print(f"  [{p['language']:<7} {p['pattern']:<22}] {p['text'][:60]}")
-    wrongly = [p for p in all_ham if p["routed_flagged"]]
-    print(f"\nlegitimate messages still wrongly flagged: {len(wrongly)}")
-    for p in wrongly:
-        print(f"  [{p['language']:<7} {p['pattern']:<22}] {p['text'][:60]}")
+    # ------------------------------------------------------------------ routed
+    section("2. ROUTED DETECTOR - English to classifier, Arabic/Arabizi to rules")
+    print(f"{'language':<10} {'scam recall':>20} {'false alarms':>20}  {'vs baseline':>12}")
+    print("-" * 68)
+    for lang in LANGS:
+        s = [p for p in scams if p["language"] == lang]
+        h = [p for p in hams if p["language"] == lang]
+        delta = (sum(p["routed_flagged"] for p in s) - sum(p["base_flagged"] for p in s)) / len(s)
+        print(f"{lang:<10} {rate(s, 'routed_flagged'):>20} "
+              f"{rate(h, 'routed_flagged'):>20}  {delta:>+11.0%}")
+    print("-" * 68)
+    routed_recall = sum(p["routed_flagged"] for p in scams) / len(scams)
+    print(f"{'OVERALL':<10} {rate(scams, 'routed_flagged'):>20} "
+          f"{rate(hams, 'routed_flagged'):>20}  {routed_recall - base_recall:>+11.0%}")
+
+    # --------------------------------------------------------------- by batch
+    section("3. BY BATCH - v1/v2 were used for development; v3 is held out")
+    print("  v1, v2: development sets. Detector changes were made after seeing")
+    print("          their failures, so their scores are FITTED, not estimates.")
+    print("  v3:     written after development stopped and evaluated once.")
+    print("          This is the only honest generalisation estimate here.\n")
+    print(f"{'batch':<6} {'n':>4} {'recall (routed)':>20} {'false alarms':>20}")
+    print("-" * 54)
+    for batch in ("v1", "v2", "v3"):
+        s = [p for p in scams if p["batch"] == batch]
+        h = [p for p in hams if p["batch"] == batch]
+        print(f"{batch:<6} {len(s) + len(h):>4} {rate(s, 'routed_flagged'):>20} "
+              f"{rate(h, 'routed_flagged'):>20}")
+
+    # ------------------------------------------------------------- by pattern
+    section("4. RECALL BY ATTACK PATTERN (routed)")
+    by_pattern: dict[str, list[dict]] = defaultdict(list)
+    for p in scams:
+        by_pattern[p["pattern"]].append(p)
+    for pattern, group in sorted(by_pattern.items(), key=lambda kv: (
+            sum(g["routed_flagged"] for g in kv[1]) / len(kv[1]))):
+        caught = sum(g["routed_flagged"] for g in group)
+        bar = "#" * round(10 * caught / len(group))
+        print(f"  {pattern:<22} {caught:>2}/{len(group):<3} {bar:<10} "
+              f"{caught / len(group):>4.0%}")
+
+    section("5. FALSE ALARMS BY LEGITIMATE-MESSAGE TYPE (routed)")
+    by_kind: dict[str, list[dict]] = defaultdict(list)
+    for p in hams:
+        by_kind[p["pattern"]].append(p)
+    for kind, group in sorted(by_kind.items(), key=lambda kv: (
+            -sum(g["routed_flagged"] for g in kv[1]) / len(kv[1]))):
+        fp = sum(g["routed_flagged"] for g in group)
+        flag = "  <-- worst" if fp == len(group) and fp else ""
+        print(f"  {kind:<24} {fp:>2}/{len(group):<3} {fp / len(group):>4.0%}{flag}")
+
+    # ---------------------------------------------------------------- failures
+    section("6. FAILURES")
+    missed = [p for p in scams if not p["routed_flagged"]]
+    print(f"scams reaching the user unflagged: {len(missed)}/{len(scams)}")
+    for p in missed:
+        print(f"  [{p['batch']} {p['language']:<7} {p['pattern']:<20}] {p['text'][:56]}")
+    wrong = [p for p in hams if p["routed_flagged"]]
+    print(f"\nlegitimate messages wrongly flagged: {len(wrong)}/{len(hams)}")
+    for p in wrong:
+        print(f"  [{p['batch']} {p['language']:<7} {p['pattern']:<20} via "
+              f"{p['routed_method']:<10}] {p['text'][:44]}")
+
+    # ------------------------------------------------------- language routing
+    section("7. LANGUAGE DETECTION ACCURACY (routing depends on it)")
+    correct = sum(p["detected_language"] == p["language"] for p in probes)
+    print(f"  {correct}/{len(probes)} = {correct / len(probes):.1%}")
+    confusion = Counter(
+        (p["language"], p["detected_language"]) for p in probes
+        if p["language"] != p["detected_language"]
+    )
+    for (true, got), n in confusion.most_common():
+        print(f"  {n:>3}x  {true} read as {got}")
 
     out = Path(__file__).resolve().parent / "transfer_results.json"
     out.write_text(json.dumps(probes, indent=2, ensure_ascii=False), encoding="utf-8")
