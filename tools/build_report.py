@@ -63,7 +63,7 @@ P("Since Lebanon's 2019 financial collapse, SMS and WhatsApp fraud has become a 
   "SMEX. This project asks whether a scam detector built from publicly available data works on "
   "Lebanese messages. A classifier trained on the Mendeley SMS phishing corpus (5,971 English "
   "messages) reached 97.7% accuracy and 100% recall on its own test distribution. On held-out "
-  "Lebanese probes it fell to 62% recall while wrongly flagging 46% of ordinary messages, and to "
+  "Lebanese probes it fell to 61% recall while wrongly flagging 45% of ordinary messages, and to "
   "19% recall on Arabizi (Arabic written in Latin letters). That failure cannot be repaired by "
   "better training: the corpus contains no Arabic, so every Arabic feature is zero for every "
   "training row and there are no weights to learn. I therefore routed messages by detected language "
@@ -133,14 +133,14 @@ P("Overall accuracy 97.7%. One detail matters: of the 17 missed smishing message
 P("<b>The transfer gap.</b> The same model, on the Lebanese probes:")
 st.append(table([
     ["language", "scam recall", "false alarms"],
-    ["English", "90% [76–100]", "53% [26–74]"],
-    ["Arabic script", "67% [44–89]", "69% [44–88]"],
-    ["Arabizi", "19% [0–38]", "13% [0–33]"],
-    ["overall", "62% [49–75]", "46% [32–60]"],
+    ["English", "89% [75–100]", "52% [34–69]"],
+    ["Arabic script", "64% [44–84]", "65% [43–83]"],
+    ["Arabizi", "19% [5–38]", "11% [0–26]"],
+    ["overall", "61% [50–72]", "45% [34–56]"],
 ], [1.4 * inch, 1.45 * inch, 1.45 * inch]))
-P("In-distribution recall was 100%; across the Lebanese probes it is 62%, a 38-point gap. Brackets "
+P("In-distribution recall was 100%; across the Lebanese probes it is 61%, a 39-point gap. Brackets "
   "are bootstrap 95% intervals over 2,000 resamples. The Arabizi row is the one that matters, and "
-  "its false-alarm rate is easy to misread: flagging 19% of scams and 13% of legitimate messages "
+  "its false-alarm rate is easy to misread: flagging 19% of scams and 11% of legitimate messages "
   "does not mean the model is cautious, it means it is not discriminating at all and is calling "
   "nearly everything safe because it recognises nothing.", cap)
 P("<b>Why supervised learning cannot close it.</b> The corpus is entirely English, so every Arabic "

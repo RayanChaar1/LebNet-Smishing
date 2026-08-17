@@ -35,17 +35,17 @@ distribution**. On held-out Lebanese probes:
 
 | language | scam recall | false alarms on legitimate messages |
 |---|---|---|
-| English | 90% [76–100] | 53% [26–74] |
-| Arabic script | 67% [44–89] | 69% [44–88] |
-| **Arabizi** | **19%** [0–38] | 13% [0–33] |
-| overall | 62% [49–75] | 46% [32–60] |
+| English | 89% [75–100] | 52% [34–69] |
+| Arabic script | 64% [44–84] | 65% [43–83] |
+| **Arabizi** | **19%** [5–38] | 11% [0–26] |
+| overall | 61% [50–72] | 45% [34–56] |
 
-That is a **38-point transfer gap**. Brackets are bootstrap 95% intervals over
+That is a **39-point transfer gap**. Brackets are bootstrap 95% intervals over
 2,000 resamples — with samples this small, no rate should be read as a single
 point. Two things are worth naming precisely:
 
 1. **The low Arabizi false-alarm rate is not a strength.** The model flags ~19%
-   of scams and ~13% of legitimate messages — it is not discriminating at all,
+   of scams and ~11% of legitimate messages — it is not discriminating at all,
    it is calling nearly everything `ham` because it recognises nothing.
 2. **It fails in both directions at once.** Missing a third of the scams while
    wrongly flagging nearly half of ordinary messages makes it unusable: users who
@@ -104,8 +104,10 @@ The honest headline is **~74% recall at 19% false alarms**, not 100/0. The
 development sets hid a 26-point recall drop. Reporting the fitted score would have
 overstated this system by more than the entire improvement it claims to make.
 
-For reference, the baseline English-only classifier on the same probes: **62%
-recall, 46% false alarms**, against 100% recall in its own distribution.
+For reference, the baseline English-only classifier across all 145 probes: **61%
+recall, 45% false alarms**, against 100% recall in its own distribution. The routed
+detector over the same 145 is 93% / 6% — but that aggregate is inflated by the two
+fitted batches, which is exactly why v3 is reported separately above.
 
 ### Where it fails, and why
 
