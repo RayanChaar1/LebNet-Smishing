@@ -35,19 +35,21 @@ distribution**. On held-out Lebanese probes:
 
 | language | scam recall | false alarms on legitimate messages |
 |---|---|---|
-| English | 100% | 38% |
-| Arabic script | 60% | 50% |
-| **Arabizi** | **10%** | 12% |
-| overall | 56.7% | 33.3% |
+| English | 90% [76–100] | 53% [26–74] |
+| Arabic script | 67% [44–89] | 69% [44–88] |
+| **Arabizi** | **19%** [0–38] | 13% [0–33] |
+| overall | 62% [49–75] | 46% [32–60] |
 
-That is a **43-point transfer gap**. Two things are worth naming precisely:
+That is a **38-point transfer gap**. Brackets are bootstrap 95% intervals over
+2,000 resamples — with samples this small, no rate should be read as a single
+point. Two things are worth naming precisely:
 
-1. **The low Arabizi false-alarm rate is not a strength.** The model flags ~10%
-   of scams and ~12% of legitimate messages — it is not discriminating at all,
+1. **The low Arabizi false-alarm rate is not a strength.** The model flags ~19%
+   of scams and ~13% of legitimate messages — it is not discriminating at all,
    it is calling nearly everything `ham` because it recognises nothing.
-2. **It fails in both directions at once.** Missing half the scams while wrongly
-   flagging a third of ordinary messages makes it unusable: users who get false
-   alarms stop trusting the warnings.
+2. **It fails in both directions at once.** Missing a third of the scams while
+   wrongly flagging nearly half of ordinary messages makes it unusable: users who
+   get false alarms stop trusting the warnings.
 
 ### Why this cannot be fixed by training harder
 
