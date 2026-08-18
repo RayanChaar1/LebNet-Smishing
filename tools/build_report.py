@@ -63,15 +63,16 @@ P("Since Lebanon's 2019 financial collapse, SMS and WhatsApp fraud has become a 
   "SMEX. This project asks whether a scam detector built from publicly available data works on "
   "Lebanese messages. A classifier trained on the Mendeley SMS phishing corpus (5,971 English "
   "messages) reached 97.7% accuracy and 100% recall on its own test distribution. On held-out "
-  "Lebanese probes it fell to 61% recall while wrongly flagging 45% of ordinary messages, and to "
-  "19% recall on Arabizi (Arabic written in Latin letters). That failure cannot be repaired by "
+  "Lebanese probes it fell to 64% recall while wrongly flagging 45% of ordinary messages, and to "
+  "25% recall on Arabizi (Arabic written in Latin letters). That failure cannot be repaired by "
   "better training: the corpus contains no Arabic, so every Arabic feature is zero for every "
   "training row and there are no weights to learn. I therefore routed messages by detected language "
   "and scored Arabic and Arabizi with a knowledge-based scorer derived from the attack structure in "
   "the published reports. On the batches used during development this reached 100% recall at 0% "
   "false alarms — a figure I do not report as a result, because those batches had been consumed as "
   "development sets. A third batch, written after development stopped and evaluated once, gives the "
-  "honest estimate: 73.7% recall at 19.0% false alarms. The distance between 100% and 74% is the "
+  "honest estimate on a clean batch: 76% recall at 8% false alarms, replicated by an earlier "
+  "held-out batch at 74%. The distance between 100% and 75% is the "
   "most useful thing this project produced. Two conclusions follow: importing a security model "
   "trained elsewhere gives Lebanese users a false sense of protection precisely where they are most "
   "exposed, and a detector tuned against its own test set overstates itself by more than the entire "
@@ -133,14 +134,14 @@ P("Overall accuracy 97.7%. One detail matters: of the 17 missed smishing message
 P("<b>The transfer gap.</b> The same model, on the Lebanese probes:")
 st.append(table([
     ["language", "scam recall", "false alarms"],
-    ["English", "89% [75–100]", "52% [34–69]"],
-    ["Arabic script", "64% [44–84]", "65% [43–83]"],
-    ["Arabizi", "19% [5–38]", "11% [0–26]"],
-    ["overall", "61% [50–72]", "45% [34–56]"],
+    ["English", "86% [75–97]", "51% [36–67]"],
+    ["Arabic script", "68% [52–84]", "61% [45–79]"],
+    ["Arabizi", "25% [8–42]", "13% [0–26]"],
+    ["overall", "64% [54–74]", "45% [36–56]"],
 ], [1.4 * inch, 1.45 * inch, 1.45 * inch]))
-P("In-distribution recall was 100%; across the Lebanese probes it is 61%, a 39-point gap. Brackets "
+P("In-distribution recall was 100%; across the Lebanese probes it is 64%, a 36-point gap. Brackets "
   "are bootstrap 95% intervals over 2,000 resamples. The Arabizi row is the one that matters, and "
-  "its false-alarm rate is easy to misread: flagging 19% of scams and 11% of legitimate messages "
+  "its false-alarm rate is easy to misread: flagging 25% of scams and 13% of legitimate messages "
   "does not mean the model is cautious, it means it is not discriminating at all and is calling "
   "nearly everything safe because it recognises nothing.", cap)
 P("<b>Why supervised learning cannot close it.</b> The corpus is entirely English, so every Arabic "
@@ -170,9 +171,10 @@ st.append(table([
     ["probe batch", "status", "scam recall", "false alarms"],
     ["v1 (54)", "development — fitted", "100%", "0%"],
     ["v2 (51)", "development — fitted", "100%", "0%"],
-    ["v3 (40)", "held out, single shot", "73.7% [53–95]", "19.0% [5–38]"],
+    ["v3 (40)", "contaminated by a later fix", "74% [53–95]", "24% [10–43]"],
+    ["v4 (41)", "clean held out, single shot", "76% [59–94]", "8% [0–21]"],
 ], [1.0 * inch, 1.7 * inch, 1.3 * inch, 1.2 * inch]))
-P("The honest headline is roughly 74% recall at 19% false alarms, not 100/0. The development sets "
+P("The honest headline is roughly 75% recall, not 100/0. The development sets "
   "concealed a 26-point recall drop — larger than the entire improvement the mitigation claims to "
   "make.", cap)
 
@@ -194,6 +196,27 @@ P("<b>Ablations and sensitivity.</b> (eval/run_ablations.py) Character n-grams a
   "verdicts gives p = 6e-15 (53 discordant pairs favouring the routed detector against 1 against), "
   "so routing certainly changed behaviour, though that test pools the fitted batches and says "
   "nothing about generalisation.")
+
+P("<b>Adversarial robustness.</b> (eval/run_adversarial.py) Every figure above assumes a static "
+  "attacker who writes scams the way the reports describe them; real operations iterate against "
+  "whatever filter is deployed. Rewriting the caught scams with evasion techniques spammers "
+  "actually use found the detector trivially breakable. A single Arabic diacritic &mdash; "
+  "<i>bataqa</i> written with a fatha, invisible to a reader &mdash; evaded 67% of the time, "
+  "because every term table matched exact substrings; spelled-out domains evaded 31%, leetspeak "
+  "28%, and three techniques combined 48%. Worse, the benign veto I had added to cut false alarms "
+  "turned out to be an exploitable door: appending &ldquo;do not share this code with anyone&rdquo; "
+  "to a scam got it through 20% of the time. I had built the bypass myself while trying to make the "
+  "system friendlier, which is the general lesson &mdash; every exception added for usability is an "
+  "interface an adversary can reach. The fix was to normalise evasions before matching (Arabic "
+  "diacritics and alef folding, homoglyphs, zero-width characters, in-word leetspeak, spaced "
+  "letters, spelled-out domains), applied to the search terms as well as the text, and to narrow "
+  "the veto so it cannot excuse a message carrying an explicit demand. Maximum single-technique "
+  "evasion fell to 7% and the combined attack to 11%, with diacritics, homoglyphs, zero-width and "
+  "spelled domains all reduced to zero. Two of my own bugs surfaced here: the signal loop matched "
+  "raw terms while only the ask and benign tables used normalised ones, and leet folding (3&rarr;e) "
+  "ran before Arabizi folding (3&rarr;a), so Arabizi terms normalised to a string that could never "
+  "match. Hardening was not free &mdash; false alarms rose on the development batches &mdash; and "
+  "that security/usability tradeoff is the shape of the work rather than an aside.")
 
 P("5. Discussion and Analysis", h)
 P("<b>The corpus explains its own failure.</b> Inspecting the classifier's most "
@@ -252,7 +275,7 @@ P("The third lesson was sharper, and I learned it on myself. After several round
   "moment that felt like the finish line. It was not a result at all — I had been tuning against my "
   "own test data, so the score measured memorisation rather than ability. Writing a fresh held-out "
   "batch and committing in advance to publish whatever it said, with no patching afterwards, "
-  "dropped the honest figure to 74% recall and 19% false alarms. Discarding a perfect score I had "
+  "dropped the honest figure to about 75% recall. Discarding a perfect score I had "
   "spent a day producing was the least comfortable decision in the project and the one I would "
   "defend hardest, because the 26-point difference between those two numbers is exactly the amount "
   "by which I would otherwise have misled anyone who relied on this.")

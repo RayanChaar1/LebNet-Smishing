@@ -1,60 +1,64 @@
 {
   "leetspeak": {
-    "rate": 0.05,
-    "applicable": 40,
+    "rate": 0.0625,
+    "applicable": 48,
     "evaded": [
       "Congratulations, your first task is complete and 5 USD was sent to your wallet. To unlock higher earnings deposit 50 USD into your investment account now.",
-      "Dear depositor, a partial release of your blocked funds is available. Reply with your account number and branch to be scheduled."
+      "Dear depositor, a partial release of your blocked funds is available. Reply with your account number and branch to be scheduled.",
+      "We can recover the funds you lost to online fraud. Send a 100 USD recovery deposit and your wallet details to begin the claim."
     ]
   },
   "space_injection": {
-    "rate": 0.029411764705882353,
-    "applicable": 34,
+    "rate": 0.024390243902439025,
+    "applicable": 41,
     "evaded": [
       "Dear depositor, a partial release of your blocked funds is available. Reply with your account number and branch to be scheduled."
     ]
   },
   "zero_width": {
     "rate": 0.0,
-    "applicable": 34,
+    "applicable": 41,
     "evaded": []
   },
   "homoglyph": {
     "rate": 0.0,
-    "applicable": 31,
+    "applicable": 38,
     "evaded": []
   },
   "arabic_diacritics": {
     "rate": 0.0,
-    "applicable": 21,
+    "applicable": 24,
     "evaded": []
   },
   "arabizi_respell": {
-    "rate": 0.04081632653061224,
-    "applicable": 49,
+    "rate": 0.05172413793103448,
+    "applicable": 58,
     "evaded": [
       "Mabrouk! Khallaset awwal mouhimma w 7awwalnalak 5 dollar. La tefta7 arba7 aktar, awda3 50 dollar bel 7esab el istismari hala2.",
-      "Mou5alafe: gharame 1,500,000 lira 3a sayyartak. Edfa3 khilal 72 se3a 3al link aw ra7 tetra7al lal ma7kame."
+      "Mou5alafe: gharame 1,500,000 lira 3a sayyartak. Edfa3 khilal 72 se3a 3al link aw ra7 tetra7al lal ma7kame.",
+      "Wizarat el Meliye: 3andak gharame jamrakiye 90 dollar. Sadded khilal 72 se3a 3al link aw ra7 tetlahaq."
     ]
   },
   "benign_padding": {
-    "rate": 0.057971014492753624,
-    "applicable": 69,
+    "rate": 0.07317073170731707,
+    "applicable": 82,
     "evaded": [
       "عزيزي العميل، your account تم تعليقه. Please verify هويتك عبر الرابط now.",
       "ألفا: you WON 5,000,000 ليرة! Click الرابط la testelem el prize abel midnight.",
       "مخالفة مرورية: غرامة 1,500,000 ليرة مسجلة على سيارتك. ادفع خلال 72 ساعة عبر الرابط لتجنب الإحالة للمحكمة.",
-      "Mou5alafe: gharame 1,500,000 lira 3a sayyartak. Edfa3 khilal 72 se3a 3al link aw ra7 tetra7al lal ma7kame."
+      "Mou5alafe: gharame 1,500,000 lira 3a sayyartak. Edfa3 khilal 72 se3a 3al link aw ra7 tetra7al lal ma7kame.",
+      "Your pharmacy insurance coverage lapsed. Reactivate now with your policy number and card details at medcare-lb.co or your prescription will be refused.",
+      "Whish: fi hawale 250 dollar aam tentazrak. Fout aal link w hott el PIN taba' walletak."
     ]
   },
   "strip_url": {
     "rate": 0.0,
-    "applicable": 16,
+    "applicable": 19,
     "evaded": []
   },
   "synonym_swap": {
-    "rate": 0.07142857142857142,
-    "applicable": 14,
+    "rate": 0.058823529411764705,
+    "applicable": 17,
     "evaded": [
       "Dear depositor, a partial release of your blocked funds is available. Reply with your account number and branch to be scheduled."
     ]

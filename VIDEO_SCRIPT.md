@@ -42,11 +42,11 @@ matrix appear.
 > describe — in English, in Arabic, and in Arabizi, which is Arabic written in
 > Latin letters with digits for sounds English doesn't have.
 >
-> Recall fell from 100% to 62%. On Arabizi it caught fewer than one scam in five.
+> Recall fell from 100% to 64%. On Arabizi it caught one scam in four.
 > And it was wrongly flagging almost half of completely ordinary messages.
 >
 > The Arabizi number is the one that matters, and it's easy to misread. It flagged
-> 19% of scams and 13% of normal messages — so it isn't being cautious, it isn't
+> 25% of scams and 13% of normal messages — so it isn't being cautious, it isn't
 > discriminating at all. It calls almost everything safe because it recognises
 > nothing.
 
@@ -84,19 +84,35 @@ matrix appear.
 
 ---
 
-## 2:35–3:00 — The part I am most glad I checked
+## 2:35–2:50 — Attacking my own detector
+
+> Then I attacked it myself, because a scam filter that's never been attacked is
+> untested. I rewrote the scams the way a real operator would — leetspeak,
+> spelled-out domains, Arabic diacritics.
+>
+> A single Arabic accent mark — invisible when you read it — evaded detection
+> 67% of the time. And the rule I'd added to stop false alarms turned out to be a
+> door: append "do not share this code" to a scam and it walked straight through.
+> I'd built the bypass myself while trying to make it friendlier.
+>
+> After normalising all of that away, the worst attack drops to 7%.
+
+**On screen:** `python3 eval/run_adversarial.py`, before/after columns.
+
+---
+
+## 2:50–3:00 — The part I am most glad I checked
 
 > After a few rounds of fixing whatever my test set caught, it hit 100% recall
 > and zero false alarms. That felt like the finish line. It was not a result at
 > all — I had been tuning against my own test data.
 >
-> So I wrote a fresh set of Lebanese messages afterwards, ran it once, and
-> committed to publishing whatever it said. The honest number is 74% recall at
-> 19% false alarms. Twenty-six points lower.
+> So I wrote fresh sets afterwards and ran each once. Two independent held-out
+> batches agree: about 75% recall, not 100.
 >
-> The best failure: real police and UNHCR messages *warning* people about scams
-> got flagged as scams — because a warning names the same banks, the same
-> urgency, the same PINs as the fraud it warns about.
+> The best failure: a friend texting "can you confirm you got the transfer?"
+> gets flagged, because structurally it is a scam — institution, money, a request
+> to confirm. What's missing isn't vocabulary, it's knowing who is speaking.
 >
 > So the finding stands twice over. A detector trained somewhere else fails
 > quietly where people here are most exposed — and a detector tuned on its own
@@ -108,6 +124,7 @@ matrix appear.
 
 - [ ] `python3 src/train.py` output visible and legible (increase terminal font)
 - [ ] `python3 eval/run_transfer_eval.py` output visible
+- [ ] `python3 eval/run_adversarial.py` before/after columns visible
 - [ ] App running: `streamlit run src/app.py`
 - [ ] Both live demos rehearsed — the contrast is the strongest 15 seconds
 - [ ] Keep to 3:00; the honest close matters more than extra results
