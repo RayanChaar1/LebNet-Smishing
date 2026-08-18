@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from functools import lru_cache
 
 ARABIC_RE = re.compile(r"[؀-ۿݐ-ݿ]")
 
@@ -37,7 +38,12 @@ ARABIC_RE = re.compile(r"[؀-ۿݐ-ݿ]")
 # letter for: 3=ع, 7=ح, 2=ء(hamza), 5/kh=خ, 9=ق, 8=غ. A digit wedged between
 # letters is the giveaway - "7awale", "3a", "mabrouk 2alet" - and it does not
 # happen in ordinary English text.
-ARABIZI_DIGIT_RE = re.compile(r"(?<=[a-z])[235789](?=[a-z])|(?<=\s)[23578](?=[a-z])", re.I)
+# Matches a digit-letter between letters ("7awale" mid-word) or at the start of a
+# word ("7awale", "3a"). The word-initial case was missing, so terms beginning
+# with a digit-letter never produced an Arabizi variant at all.
+ARABIZI_DIGIT_RE = re.compile(
+    r"(?<=[a-z])[235789](?=[a-z])|(?<![a-z0-9])[23578](?=[a-z])", re.I
+)
 # Frequent Lebanese function words, which survive any transliteration style.
 ARABIZI_WORDS = {
     "el", "bel", "3a", "3al", "men", "bi", "la", "ma", "mn", "w", "iza", "hala2",
@@ -46,6 +52,56 @@ ARABIZI_WORDS = {
 }
 
 DIGIT_TO_LETTER = {"3": "a", "7": "h", "2": "a", "5": "kh", "9": "q", "8": "gh"}
+
+
+# ---------------------------------------------------------------------------
+# Normalisation for matching.
+#
+# Added after red-teaming (eval/run_adversarial.py) showed the scorer was
+# trivially evadable. Every term table below matches on exact substrings, so any
+# surface change defeated it: a single Arabic diacritic evaded 67% of the time,
+# leetspeak 28%, spelled-out domains 31%. None of those alter what a human reads,
+# which is the definition of an evasion rather than a different message.
+#
+# Matching therefore runs on a normalised copy. The original text is untouched
+# and is still what the user sees.
+# ---------------------------------------------------------------------------
+
+# Harakat, tatweel and other marks that carry no lexical weight here.
+ARABIC_DIACRITICS_RE = re.compile(r"[ً-ْـٰٓ-ٕ]")
+ARABIC_FOLD = str.maketrans({
+    "أ": "ا", "إ": "ا", "آ": "ا", "ٱ": "ا",   # alef variants
+    "ة": "ه",                                   # taa marbuta
+    "ى": "ي",                                   # alef maqsura
+    "ؤ": "و", "ئ": "ي",
+})
+
+# Cyrillic and Greek characters that render identically to Latin ones.
+HOMOGLYPH_FOLD = str.maketrans({
+    "а": "a", "с": "c", "е": "e", "о": "o", "р": "p", "х": "x", "у": "y",
+    "ѕ": "s", "і": "i", "ј": "j", "ᴏ": "o", "ο": "o", "ε": "e", "ρ": "p",
+})
+
+ZERO_WIDTH_RE = re.compile(r"[​-‏⁠﻿­]")
+# Leet digits, undone only inside an alphabetic run: "b4nk" is an evasion,
+# "250 USD" is the amount and must survive.
+LEET_IN_WORD_RE = re.compile(r"(?<=[a-z])[013457](?=[a-z])", re.I)
+LEET_FOLD = {"0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t"}
+# "P I N", "v e r i f y" - single letters separated by spaces.
+SPACED_LETTERS_RE = re.compile(r"\b(?:[a-z]\s){2,}[a-z]\b", re.I)
+# "bit dot ly", "example dot com" - a spelled-out domain.
+SPELLED_DOT_RE = re.compile(r"\b\w+\s+(?:dot|nokta|نقطة)\s+(?:com|net|org|io|ly|info|co|me|do)\b", re.I)
+
+
+def normalise_for_matching(text: str) -> str:
+    """Fold away surface-level evasions before any term matching."""
+    out = ZERO_WIDTH_RE.sub("", text)
+    out = out.translate(HOMOGLYPH_FOLD)
+    out = ARABIC_DIACRITICS_RE.sub("", out)
+    out = out.translate(ARABIC_FOLD)
+    out = SPACED_LETTERS_RE.sub(lambda m: m.group(0).replace(" ", ""), out)
+    out = LEET_IN_WORD_RE.sub(lambda m: LEET_FOLD.get(m.group(0), m.group(0)), out)
+    return re.sub(r"\s+", " ", out)
 
 
 def detect_language(text: str) -> str:
@@ -217,9 +273,35 @@ class RuleVerdict:
         return "smishing" if self.is_scam else "ham"
 
 
+@lru_cache(maxsize=4096)
+def _term_forms(term: str) -> tuple[str, ...]:
+    """All the shapes a search term must be tried in.
+
+    The haystack is normalised before matching, so the terms have to be too:
+    a table entry of "أكد" can never match text folded to "اكد", and an Arabizi
+    entry of "7awale" can never match a respelled "hawale". Leaving this out was
+    why diacritic and Arabizi-respelling evasions still worked after the first
+    round of hardening.
+    """
+    raw = term.lower()
+    forms = {raw}
+    folded = normalise_for_matching(term).lower()
+    forms.add(folded)
+    # The Arabizi variant must come off the *raw* term, not the folded one.
+    # Leet folding and Arabizi both claim the digit 3 - leet reads it as "e",
+    # Arabizi as ain/"a" - and leet runs first, so deriving the Arabizi form
+    # from folded text turned "mousa3ada" into "mousaeada" and it never matched
+    # a respelled "mousaaada".
+    forms.add(normalise_arabizi(raw))
+    forms.add(normalise_arabizi(folded))
+    return tuple(f for f in forms if f)
+
+
 def _matches(text: str, table: dict[str, tuple[str, ...]], language: str) -> bool:
     terms = set(table.get(language, ())) | set(table["en"])
-    return any(term in text for term in terms)
+    return any(
+        any(form in text for form in _term_forms(term)) for term in terms
+    )
 
 
 def score_message(text: str, threshold: int = 3, require_ask: bool = True) -> RuleVerdict:
@@ -237,21 +319,31 @@ def score_message(text: str, threshold: int = 3, require_ask: bool = True) -> Ru
     the remaining false positive (a real electricity bill) at no cost to recall.
     """
     language = detect_language(text)
-    haystack = text.lower()
+    # Match against the evasion-normalised copy, plus the raw text so nothing
+    # that only matched before is lost.
+    folded = normalise_for_matching(text).lower()
+    haystack = f"{text.lower()} {folded}"
     if language == "arabizi":
-        # Match both the written form and the folded form.
-        haystack = f"{haystack} {normalise_arabizi(haystack)}"
+        # Arabizi has no standard spelling, so also match the digit-folded form.
+        haystack = f"{haystack} {normalise_arabizi(folded)}"
 
     present: list[str] = []
     for family, per_lang in SIGNALS.items():
         # Check the detected language's terms plus the English ones, because
         # Lebanese messages mix scripts freely ("Bank Audi fresh dollar 3andak").
+        # Terms are expanded to their normalised forms for the same reason the
+        # haystack is normalised - matching only the raw spelling is what made
+        # diacritic and Arabizi-respelling evasions work.
         terms = set(per_lang.get(language, ())) | set(per_lang["en"])
-        if any(term in haystack for term in terms):
+        if any(
+            any(form in haystack for form in _term_forms(term)) for term in terms
+        ):
             present.append(family)
 
     score = len(present)
-    if URL_RE.search(text):
+    # A spelled-out domain ("bit dot ly") is still a link to a human; matching
+    # only literal URLs let that evasion through 31% of the time.
+    if URL_RE.search(text) or SPELLED_DOT_RE.search(folded):
         score += 1
         present.append("url")
 
@@ -265,7 +357,13 @@ def score_message(text: str, threshold: int = 3, require_ask: bool = True) -> Ru
     # delivery notice with a tracking link, a balance statement) can reach the
     # threshold on institution + money + urgency. Veto unless it actually demands
     # a secret: a link on its own is not a demand.
-    if is_scam and benign and not explicit_ask:
+    #
+    # The veto is deliberately narrow, because red-teaming showed a wide one is a
+    # door: appending "Do not share this code with anyone" to a scam evaded the
+    # detector 20% of the time. So it only applies to messages that are otherwise
+    # weak evidence. A message carrying a demand, or piling up four or more
+    # signal families, is not excused by a reassuring sentence stapled to the end.
+    if is_scam and benign and not explicit_ask and score < threshold + 1:
         is_scam = False
         present.append("vetoed_benign")
 

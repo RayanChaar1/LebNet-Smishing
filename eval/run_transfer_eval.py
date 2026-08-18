@@ -145,14 +145,16 @@ def main() -> None:
           f"{rate(hams, 'routed_flagged'):>20}  {routed_recall - base_recall:>+11.0%}")
 
     # --------------------------------------------------------------- by batch
-    section("3. BY BATCH - v1/v2 were used for development; v3 is held out")
+    section("3. BY BATCH - v1/v2 development, v3 contaminated, v4 is the honest one")
     print("  v1, v2: development sets. Detector changes were made after seeing")
     print("          their failures, so their scores are FITTED, not estimates.")
-    print("  v3:     written after development stopped and evaluated once.")
-    print("          This is the only honest generalisation estimate here.\n")
+    print("  v3:     was held out, but a benign-veto fix was made after seeing")
+    print("          its failures, so it is now CONTAMINATED.")
+    print("  v4:     written after all tuning stopped, includes pre-obfuscated")
+    print("          scams, evaluated once. This is the honest estimate.\n")
     print(f"{'batch':<6} {'n':>4} {'recall (routed)':>20} {'false alarms':>20}")
     print("-" * 54)
-    for batch in ("v1", "v2", "v3"):
+    for batch in ("v1", "v2", "v3", "v4"):
         s = [p for p in scams if p["batch"] == batch]
         h = [p for p in hams if p["batch"] == batch]
         print(f"{batch:<6} {len(s) + len(h):>4} {rate(s, 'routed_flagged'):>20} "

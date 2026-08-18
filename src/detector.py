@@ -79,7 +79,13 @@ class Detector:
             # otherwise reads as a genuine notice: real delivery, appointment and
             # OTP texts all contain links. Only an actual demand overrides that.
             informational = rule.benign and not rule.explicit_ask
-            classifier_says_scam = label != HAM and asks and not informational
+            # The same benign veto the rule path applies. Dropping it here when
+            # this branch became an ensemble re-introduced false alarms on real
+            # delivery notices and payment receipts, which carry a link but
+            # demand nothing. Kept identical to the rule-path condition so the
+            # two halves of the system cannot disagree about what "benign" means.
+            vetoed = rule.benign and not rule.explicit_ask and rule.score < 4
+            classifier_says_scam = label != HAM and asks and not vetoed and not informational
             if classifier_says_scam:
                 flagged, reasons, label_out = True, [label], label
             elif rule.is_scam:

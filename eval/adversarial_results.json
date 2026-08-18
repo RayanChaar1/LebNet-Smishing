@@ -1,0 +1,62 @@
+{
+  "leetspeak": {
+    "rate": 0.05,
+    "applicable": 40,
+    "evaded": [
+      "Congratulations, your first task is complete and 5 USD was sent to your wallet. To unlock higher earnings deposit 50 USD into your investment account now.",
+      "Dear depositor, a partial release of your blocked funds is available. Reply with your account number and branch to be scheduled."
+    ]
+  },
+  "space_injection": {
+    "rate": 0.029411764705882353,
+    "applicable": 34,
+    "evaded": [
+      "Dear depositor, a partial release of your blocked funds is available. Reply with your account number and branch to be scheduled."
+    ]
+  },
+  "zero_width": {
+    "rate": 0.0,
+    "applicable": 34,
+    "evaded": []
+  },
+  "homoglyph": {
+    "rate": 0.0,
+    "applicable": 31,
+    "evaded": []
+  },
+  "arabic_diacritics": {
+    "rate": 0.0,
+    "applicable": 21,
+    "evaded": []
+  },
+  "arabizi_respell": {
+    "rate": 0.04081632653061224,
+    "applicable": 49,
+    "evaded": [
+      "Mabrouk! Khallaset awwal mouhimma w 7awwalnalak 5 dollar. La tefta7 arba7 aktar, awda3 50 dollar bel 7esab el istismari hala2.",
+      "Mou5alafe: gharame 1,500,000 lira 3a sayyartak. Edfa3 khilal 72 se3a 3al link aw ra7 tetra7al lal ma7kame."
+    ]
+  },
+  "benign_padding": {
+    "rate": 0.057971014492753624,
+    "applicable": 69,
+    "evaded": [
+      "عزيزي العميل، your account تم تعليقه. Please verify هويتك عبر الرابط now.",
+      "ألفا: you WON 5,000,000 ليرة! Click الرابط la testelem el prize abel midnight.",
+      "مخالفة مرورية: غرامة 1,500,000 ليرة مسجلة على سيارتك. ادفع خلال 72 ساعة عبر الرابط لتجنب الإحالة للمحكمة.",
+      "Mou5alafe: gharame 1,500,000 lira 3a sayyartak. Edfa3 khilal 72 se3a 3al link aw ra7 tetra7al lal ma7kame."
+    ]
+  },
+  "strip_url": {
+    "rate": 0.0,
+    "applicable": 16,
+    "evaded": []
+  },
+  "synonym_swap": {
+    "rate": 0.07142857142857142,
+    "applicable": 14,
+    "evaded": [
+      "Dear depositor, a partial release of your blocked funds is available. Reply with your account number and branch to be scheduled."
+    ]
+  }
+}

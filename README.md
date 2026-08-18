@@ -97,25 +97,36 @@ afterwards.
 | batch | status | scam recall | false alarms |
 |---|---|---|---|
 | v1 (54) | development — **fitted** | 100% | 0% |
-| v2 (51) | development — **fitted** | 100% | 0% |
-| **v3 (40)** | **held out, single shot** | **73.7%** | **19.0%** |
+| v2 (51) | development — **fitted** | 100% | 8% |
+| v3 (40) | **contaminated** — see below | 74% | 24% |
+| **v4 (41)** | **clean held-out, single shot** | **76%** [59–94] | **8%** [0–21] |
 
-The honest headline is **~74% recall at 19% false alarms**, not 100/0. The
+v3 was written to be the held-out estimate and served that purpose once. But
+after seeing its failures I restored a benign veto in the English path — a fix
+made *while looking at the test set*, which contaminates it. Rather than quietly
+keep reporting it, I wrote **v4** after all tuning stopped and evaluated it once.
+
+The two independent held-out batches agree: **74% and 76% recall**. A single
+held-out number can be luck; two written weeks apart, agreeing within two points,
+is a replication.
+
+The honest headline is **~75% recall**, not 100/0. The
 development sets hid a 26-point recall drop. Reporting the fitted score would have
 overstated this system by more than the entire improvement it claims to make.
 
-For reference, the baseline English-only classifier across all 145 probes: **61%
+For reference, the baseline English-only classifier across all 186 probes: **61%
 recall, 45% false alarms**, against 100% recall in its own distribution. The routed
-detector over the same 145 is 93% / 6% — but that aggregate is inflated by the two
-fitted batches, which is exactly why v3 is reported separately above.
+detector over the same probes is 93% / 10% — but that aggregate is inflated by the
+two fitted batches, which is exactly why v4 is reported separately above.
 
 ### Where it fails, and why
 
-**All 5 missed scams are new vocabulary, not new structure** — "dear depositor",
-school fees, insurance renewal, "forward your family size". The four-signal model
-was right; the word lists don't reach phrasing they haven't seen. That is the
-ceiling of knowledge-based detection, and it is why the rule scorer is called a
-stopgap in the code rather than a solution.
+**Missed scams are new vocabulary, not new structure** — "dear depositor",
+school fees, insurance renewal, scholarship processing fees, fund "recovery"
+services. Across both held-out batches every miss is a pattern whose *shape* the
+four-signal model handles but whose *words* the lists have never seen. That is
+the ceiling of knowledge-based detection, and it is why the rule scorer is called
+a stopgap in the code rather than a solution.
 
 **The most instructive false alarms are the real anti-scam advisories.** Genuine
 ISF and UNHCR messages warning people *about* phishing were flagged as phishing.
@@ -128,6 +139,71 @@ suppressed.
 The remaining two false alarms are legitimate messages that genuinely *do* demand
 action (a university asking a student to confirm a payment plan), which is the
 honest limit of "an ask means a scam".
+
+**v4 sharpened that limit into something more interesting.** Its only two false
+alarms were both a friend writing to a friend — *"Can you confirm you got the
+transfer? I sent it this morning through OMT."* Institution, money, and an
+explicit "confirm" request: structurally identical to a scam. The difference is
+entirely **who is speaking to whom**, and the detector has no representation of
+sender identity or social relationship at all. The remaining errors do not need
+more vocabulary; they need pragmatics — a model of the sender, not the sentence.
+No amount of lexicon work reaches that, which is the real boundary of this
+approach.
+
+## Adversarial robustness: red-teaming my own detector
+
+```bash
+python3 eval/run_adversarial.py
+```
+
+Every other number here assumes a *static* attacker who writes scams the way the
+reports describe. Real fraud operations iterate against whatever filter is
+deployed, so a detector that has never been attacked is untested in the only
+condition that matters. This rewrites the scams the detector currently catches
+using evasion techniques spammers actually use, and measures how many escape.
+
+The first run was a bloodbath:
+
+| technique | evasion rate, before | after hardening |
+|---|---|---|
+| Arabic diacritics (`بَطاقة`) | **67%** | **0%** |
+| spelled-out domain (`bit dot ly`) | 31% | **0%** |
+| leetspeak (`b4nk`) | 28% | 5% |
+| space injection (`P I N`) | 21% | 3% |
+| zero-width characters | 21% | **0%** |
+| **benign padding** | **20%** | 6% |
+| Arabizi respelling | 20% | 4% |
+| homoglyphs (Cyrillic `а`) | 16% | **0%** |
+| synonym swap | 7% | 7% |
+| **combined (3 techniques)** | **48%** | **9%** |
+
+Two findings mattered.
+
+**A single Arabic diacritic evaded 67% of the time.** Every term table matched on
+exact substrings, so `بطاقة` → `بَطاقة` — invisible to a reader — broke matching
+completely. Arabic normalisation is standard preprocessing I had simply skipped.
+
+**I had built a door into my own filter.** The benign veto added to stop false
+alarms ("do not share this code" ⇒ don't flag) is an obvious thing for an attacker
+to append, and it let scams through 20% of the time. The veto is now narrow: it
+cannot excuse a message that carries an explicit demand or piles up four or more
+signal families. That is the fix, but the lesson is the general one — *every
+exception you add for usability is an interface an adversary can reach.*
+
+Hardening also had a cost, which is the honest half of the story: v2 false alarms
+rose 0% → 8% and v3's 19% → 24%. Making the detector harder to evade made it
+noisier. That tradeoff is not incidental to security work; it is the whole shape
+of it.
+
+One bug found here is worth naming because it was mine and it was subtle: leet
+folding maps `3→e` while Arabizi maps `3→a`, and leet ran first — so
+`mousa3ada` normalised to `mousaeada` and never matched a respelled `mousaaada`.
+The two conventions collide on the same character.
+
+**Independent validation.** The v4 batch (below) includes five scams that arrive
+*already obfuscated* — leet, diacritics, Arabizi respelling, spelled domains,
+benign padding. All five were caught. The hardening generalises to unseen text
+rather than memorising the rewrites it was tuned on.
 
 ## Ablations and sensitivity
 
