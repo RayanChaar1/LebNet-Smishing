@@ -129,6 +129,47 @@ The remaining two false alarms are legitimate messages that genuinely *do* deman
 action (a university asking a student to confirm a payment plan), which is the
 honest limit of "an ask means a scam".
 
+## Ablations and sensitivity
+
+```bash
+python3 eval/run_ablations.py
+```
+
+**The corpus explains its own failure.** The classifier's most smishing-indicative
+words are `claim, prize, guaranteed, have won, awarded, paytm, selected to`; for
+spam, `tone, 150p, ringtone, co uk, tones, 8007, uk, noida`. That is UK
+premium-SMS and Indian-service spam — `150p` is a UK premium rate, Noida is an
+Indian city, Paytm an Indian wallet. Nothing about Whish, OMT, fresh dollars or
+cash assistance. The transfer gap is not abstract domain shift; the learned
+vocabulary is visibly the wrong country's.
+
+**Feature groups.** Character n-grams are the strongest single block (0.908 macro
+F1) and beat word n-grams alone (0.896). The eleven handcrafted signals are weak
+in isolation (0.626) and add only +0.004 over word+char — cheap, not important.
+
+**Is it just a URL detector?** No. Flagging on URL presence alone scores **0%
+recall** on the rule path, because Arabic and Arabizi scams name a link in words
+rather than embedding one. Removing each signal family in turn: credential
+request −52% recall, money −43%, urgency −22%, recruitment −17%, impersonation
+−11%, account_threat −2%.
+
+**A result against my own design:** the `pay_first` family contributes **+0%** —
+one of the six earns nothing and is redundant with the others. I left it in place
+rather than deleting it, because removing it would change the shipped system and
+there is no unused held-out batch left to re-validate against. It is dead weight,
+documented as such.
+
+**Threshold.** A sweep shows 3 sits at a genuine knee (91% recall / 0% false
+alarms on the rule path); 4 collapses to 46%, while 2 reaches 100% recall at 10%
+false alarms. For a protective tool, 2 is arguably the better operating point —
+a missed scam costs money, a false alarm costs a moment — and the choice is a
+product decision rather than a technical one.
+
+**Significance.** McNemar's exact test on paired probe verdicts gives p ≈ 6e-15
+(53 discordant pairs favouring routing, 1 against). That confirms routing changed
+behaviour; it pools the fitted batches and says nothing about generalisation, for
+which v3 above is the only honest number.
+
 ## Setup
 
 ```bash

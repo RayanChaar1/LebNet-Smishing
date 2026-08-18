@@ -20,14 +20,14 @@ title = ParagraphStyle("T", parent=S["Normal"], fontName="Times-Bold", fontSize=
 sub = ParagraphStyle("S", parent=S["Normal"], fontName="Times-Roman", fontSize=9.8,
                      leading=12, spaceAfter=8, textColor=colors.black)
 h = ParagraphStyle("H", parent=S["Normal"], fontName="Times-Bold", fontSize=10.3,
-                   leading=12.3, spaceBefore=8, spaceAfter=2.5, textColor=colors.black)
-body = ParagraphStyle("B", parent=S["Normal"], fontName="Times-Roman", fontSize=9.5,
-                      leading=12.1, alignment=TA_LEFT, spaceAfter=3, textColor=colors.black)
+                   leading=12.3, spaceBefore=7, spaceAfter=2, textColor=colors.black)
+body = ParagraphStyle("B", parent=S["Normal"], fontName="Times-Roman", fontSize=9.3,
+                      leading=11.6, alignment=TA_LEFT, spaceAfter=3, textColor=colors.black)
 cap = ParagraphStyle("C", parent=S["Normal"], fontName="Times-Italic", fontSize=8.5,
                      leading=10.3, spaceBefore=2, spaceAfter=6, textColor=colors.black)
 
 doc = SimpleDocTemplate(str(OUT), pagesize=letter, topMargin=0.7 * inch,
-                        bottomMargin=0.6 * inch, leftMargin=0.85 * inch,
+                        bottomMargin=0.55 * inch, leftMargin=0.85 * inch,
                         rightMargin=0.85 * inch)
 st = []
 
@@ -176,7 +176,34 @@ P("The honest headline is roughly 74% recall at 19% false alarms, not 100/0. The
   "concealed a 26-point recall drop — larger than the entire improvement the mitigation claims to "
   "make.", cap)
 
+P("<b>Ablations and sensitivity.</b> (eval/run_ablations.py) Character n-grams are the strongest "
+  "single feature block (0.908 macro F1) and beat word n-grams alone (0.896); the eleven handcrafted "
+  "signals are weak in isolation (0.626) and add only +0.004 over word+char, so they are cheap "
+  "rather than important. On the rule path, removing each signal family in turn shows the load is "
+  "carried by the credential request (&minus;52% recall), money (&minus;43%), urgency (&minus;22%) "
+  "and recruitment (&minus;17%). Two results are worth stating against my own design: the "
+  "<i>pay_first</i> family contributes exactly +0%, so one of the six families earns nothing and is "
+  "redundant with the others; and flagging on URL presence alone scores 0% recall, which disposes of "
+  "the objection that this is a URL detector with extra steps — the Arabic and Arabizi scams name a "
+  "link in words rather than embedding one. I left <i>pay_first</i> in place rather than deleting it, "
+  "because removing it would change the shipped system and I have no unused held-out batch left to "
+  "re-validate against; it is flagged in the README instead. A threshold sweep shows 3 sits at a "
+  "genuine knee (91% recall / 0% false alarms), with 4 collapsing to 46% and 2 reaching 100% recall "
+  "at 10% false alarms — arguably the better operating point for a protective tool, since a missed "
+  "scam costs money and a false alarm costs a moment. McNemar's exact test on the paired probe "
+  "verdicts gives p = 6e-15 (53 discordant pairs favouring the routed detector against 1 against), "
+  "so routing certainly changed behaviour, though that test pools the fitted batches and says "
+  "nothing about generalisation.")
+
 P("5. Discussion and Analysis", h)
+P("<b>The corpus explains its own failure.</b> Inspecting the classifier's most "
+  "smishing-indicative words gives <i>claim, prize, guaranteed, have won, awarded, paytm, selected "
+  "to</i>, and for spam <i>tone, 150p, ringtone, co uk, tones, 8007, uk, noida</i>. That is UK "
+  "premium-SMS and Indian-service spam: 150p is a UK premium rate, Noida is an Indian city, Paytm an "
+  "Indian wallet. There is nothing about Whish, OMT, fresh dollars or cash assistance. The transfer "
+  "gap is therefore not a mystery to be explained by domain shift in the abstract — the learned "
+  "vocabulary is visibly the wrong country's, and this is the mechanism behind every number in "
+  "section 4.")
 P("The held-out failures are diagnostic rather than random, and they say something specific about "
   "what kind of system this is. <b>All five missed scams are new vocabulary, not new structure</b>: "
   "&ldquo;dear depositor&rdquo;, school fees, insurance renewal, &ldquo;forward your family "

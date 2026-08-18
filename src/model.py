@@ -82,25 +82,37 @@ class HandcraftedFeatures(BaseEstimator, TransformerMixin):
         ])
 
 
-def build_features() -> FeatureUnion:
-    return FeatureUnion([
-        ("word", TfidfVectorizer(
+FEATURE_BLOCKS = ("word", "char", "handcrafted")
+
+
+def build_features(blocks: tuple[str, ...] = FEATURE_BLOCKS) -> FeatureUnion:
+    """Assemble the feature union.
+
+    `blocks` selects which groups to include; it exists so eval/run_ablations.py
+    can measure what each one actually contributes rather than assuming.
+    """
+    available = {
+        "word": ("word", TfidfVectorizer(
             lowercase=True, ngram_range=(1, 2), min_df=2, sublinear_tf=True,
             strip_accents="unicode",
         )),
         # Character n-grams inside word boundaries catch obfuscation and
         # transliteration that word features cannot see.
-        ("char", TfidfVectorizer(
+        "char": ("char", TfidfVectorizer(
             analyzer="char_wb", ngram_range=(3, 5), min_df=3, sublinear_tf=True,
             lowercase=True,
         )),
-        ("handcrafted", Pipeline([
+        "handcrafted": ("handcrafted", Pipeline([
             ("extract", HandcraftedFeatures()),
             # MaxAbs keeps the matrix sparse-compatible and non-negative, which
             # MultinomialNB requires.
             ("scale", MaxAbsScaler()),
         ])),
-    ])
+    }
+    unknown = set(blocks) - set(available)
+    if unknown:
+        raise ValueError(f"unknown feature blocks: {sorted(unknown)}")
+    return FeatureUnion([available[b] for b in blocks])
 
 
 def candidate_models() -> dict[str, Pipeline]:
