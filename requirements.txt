@@ -1,3 +1,6 @@
 numpy>=2.0
 scikit-learn>=1.5
 streamlit>=1.40
+# neural comparison (eval/run_transformer.py) and tests
+torch>=2.0
+pytest>=8.0

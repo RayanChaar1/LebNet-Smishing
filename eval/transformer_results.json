@@ -1,0 +1,22 @@
+{
+  "params": 104963,
+  "vocab": 73,
+  "in_dist_macro_f1": 0.811814129451435,
+  "in_dist_smishing_recall": 0.796875,
+  "probe_recall": 0.3516483516483517,
+  "probe_false_alarms": 0.3894736842105263,
+  "per_language": {
+    "en": {
+      "recall": 0.6388888888888888,
+      "mean_unk_rate": 0.0
+    },
+    "ar": {
+      "recall": 0.0,
+      "mean_unk_rate": 0.7278044916340615
+    },
+    "arabizi": {
+      "recall": 0.375,
+      "mean_unk_rate": 0.0
+    }
+  }
+}
