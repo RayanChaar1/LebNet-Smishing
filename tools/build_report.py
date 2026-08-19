@@ -197,6 +197,52 @@ P("<b>Ablations and sensitivity.</b> (eval/run_ablations.py) Character n-grams a
   "so routing certainly changed behaviour, though that test pools the fitted batches and says "
   "nothing about generalisation.")
 
+P("<b>Does capacity close the gap? No &mdash; it widens it.</b> The claim that the failure is "
+  "caused by the data rather than the model is a claim that invites one objection: that only weak "
+  "models were tried. So four families were compared on identical features and splits "
+  "(eval/run_model_families.py), then a transformer was trained from scratch "
+  "(src/transformer.py).")
+st.append(table([
+    ["approach", "in-dist macro F1", "Arabic/Arabizi recall"],
+    ["naive Bayes", "0.921", "49%"],
+    ["MLP neural network", "0.917", "4%"],
+    ["logistic regression", "0.891", "4%"],
+    ["linear SVM", "0.897", "2%"],
+    ["transformer from scratch", "0.812", "0%"],
+    ["knowledge-based routing", "—", "~90%"],
+], [1.75 * inch, 1.5 * inch, 1.7 * inch]))
+P("All four learned families fall within 0.030 macro F1 of one another in-distribution, which makes "
+  "them effectively indistinguishable there; out of distribution they span 2% to 49%, and the neural "
+  "network is twelve times worse than naive Bayes. Capacity did not merely fail to help. "
+  "High-capacity discriminative models fit the English decision boundary sharply and then "
+  "confidently assign unseen Arabic to <i>ham</i>, while naive Bayes' smoothing leaves it less "
+  "certain &mdash; and that residual uncertainty is what accidentally preserves some recall.", cap)
+P("The transformer supplies the mechanism rather than just another data point. It is a "
+  "105,000-parameter character-level encoder &mdash; learned embeddings, sinusoidal positions, "
+  "multi-head self-attention with a padding mask, pre-norm residual blocks, mean pooling &mdash; and "
+  "it reaches 0% recall on Arabic because 73% of the characters in the Arabic probes never appear in "
+  "the training corpus. Those embeddings were never updated from random initialisation, so the model "
+  "is not reasoning poorly about those messages; it is not representing them at all. Character level "
+  "was chosen deliberately to give the neural approach its fairest chance, since a word-level model "
+  "has no entry for any Arabic word and the outcome would have been predetermined. The honest "
+  "boundary: a transformer trained from scratch on 4,776 messages is not a pretrained language "
+  "model, and what a modern multilingual model would contribute here is not attention but prior "
+  "exposure to Arabic, which this corpus cannot supply. That is untested for lack of API access and "
+  "is recorded as future work rather than assumed.")
+
+P("<b>Threat model and engineering.</b> A detector is only meaningful against a stated adversary, so "
+  "THREAT_MODEL.md names the assets (wallet balances, OTPs, national ID numbers, aid eligibility, "
+  "and trust in real institutions), the adversary's assumed capabilities &mdash; including that they "
+  "can read this public repository and therefore know the lexicon &mdash; and the deliberate scope "
+  "exclusions: no sender reputation, no URL fetching, no conversation history, no blocking. Every "
+  "byte of input is treated as hostile data and never as instruction; nothing is fetched, executed "
+  "or stored. Accepted risks are stated with measurements, including the 7% synonym-substitution "
+  "evasion that no lexicon can close by construction. The system also ships as a pipeable CLI "
+  "scanning 2,050 messages per second per core (0.489 ms each) with no network calls, so it is "
+  "deployable on a handset or an on-premise gateway rather than requiring a cloud round trip, and "
+  "with 28 regression tests &mdash; most of them written for bugs that were real, including the "
+  "leet/Arabizi digit collision and the benign-padding veto exploit.")
+
 P("<b>Adversarial robustness.</b> (eval/run_adversarial.py) Every figure above assumes a static "
   "attacker who writes scams the way the reports describe them; real operations iterate against "
   "whatever filter is deployed. Rewriting the caught scams with evasion techniques spammers "

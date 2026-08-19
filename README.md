@@ -58,6 +58,49 @@ training row, so there is no weight for a supervised model to learn. No amount o
 tuning produces Arabic competence from English-only data, and no comparable
 labelled Lebanese corpus is public. Supervised learning has nothing to learn from.
 
+That is a claim about data, and the obvious objection is "you only tried simple
+models." So I tried the rest of them.
+
+```bash
+python3 eval/run_model_families.py   # classical + neural, same features and split
+python3 eval/run_transformer.py      # transformer trained from scratch
+```
+
+| approach | in-dist macro F1 | Arabic/Arabizi recall |
+|---|---|---|
+| naive Bayes | **0.921** | **49%** |
+| MLP neural network | 0.917 | 4% |
+| logistic regression | 0.891 | 4% |
+| linear SVM | 0.897 | 2% |
+| transformer from scratch | 0.812 | **0%** |
+| knowledge-based routing (this system) | — | **~90%** |
+
+**Capacity did not just fail to help — it hurt.** All four learned families sit
+within 0.030 macro F1 of each other in-distribution, statistically
+indistinguishable. Out of distribution they range from 2% to 49%, and the neural
+network is *twelve times worse* than naive Bayes. High-capacity discriminative
+models fit the English decision boundary sharply and then confidently label
+unseen Arabic as `ham`; naive Bayes' smoothing leaves it less certain, and
+uncertainty is what accidentally preserves a little recall here.
+
+**The transformer explains the mechanism.** A 105k-parameter character-level
+encoder trained from scratch (learned embeddings, sinusoidal positions,
+multi-head attention with padding mask, pre-norm residuals, mean pooling) reaches
+0% recall on Arabic — because **73% of the characters in the Arabic probes never
+appear in the training corpus**, so those embeddings were never updated from
+random initialisation. The model is not reasoning about those messages badly; it
+is not representing them at all.
+
+Character level was chosen deliberately to give the neural approach the fairest
+shot: a word-level model has literally no entry for any Arabic word, which would
+make the outcome trivially predetermined.
+
+The honest boundary of this result: a transformer trained from scratch on 4,776
+messages is not a pretrained LLM. What a modern multilingual model would add here
+is **not architecture — it is having seen Arabic before**, which this corpus
+cannot supply. That is untested (no API access) and is stated as future work
+rather than guessed at.
+
 ### What helps: score the structure instead of the words
 
 Every scam in the documented reports combines the same handful of moves —
@@ -256,6 +299,18 @@ python3 src/dataset.py            # profile the corpus
 python3 src/train.py              # train + evaluate, writes models/
 python3 eval/run_transfer_eval.py # the transfer measurement
 streamlit run src/app.py          # the checker UI
+
+# security and rigour
+python3 eval/run_adversarial.py    # red-team the detector
+python3 eval/run_ablations.py      # ablations, significance, sensitivity
+python3 eval/run_model_families.py # classical vs neural
+python3 eval/run_transformer.py    # transformer from scratch (needs torch)
+python3 -m pytest tests/ -q        # 28 regression tests
+
+# use it as a tool
+echo "your message here" | python3 src/cli.py
+python3 src/cli.py --file messages.txt --json
+python3 src/cli.py --benchmark     # 0.489 ms/message, ~2,050 msg/s single core
 ```
 
 Everything runs offline on CPU; no API keys.

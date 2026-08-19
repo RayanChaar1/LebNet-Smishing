@@ -3,9 +3,20 @@
 Target: 3:00. Word counts assume ~150 wpm, so ~450 words of narration total.
 Record the screen with the app and a terminal side by side, or cut between them.
 
+**This script is slightly over 3:00 if read at a normal pace.** That is deliberate —
+it is easier to cut than to pad. If you run long, drop in this order:
+
+1. The naive-Bayes-vs-neural-net comparison detail at 1:20 (keep the transformer's
+   0% and the 73%-unseen-characters explanation — that is the memorable part).
+2. The second live demo at 1:52 (keep the *scam* one; describe the receipt in words).
+3. The middle paragraph of the red-teaming section at 2:22.
+
+Do **not** cut the closing section. Being the person who caught their own
+overfitting and reported it is worth more than any accuracy number here.
+
 ---
 
-## 0:00–0:25 — The problem (talking head or title slide)
+## 0:00–0:22 — The problem (talking head or title slide)
 
 > Since the 2019 collapse, Lebanese phones have been flooded with scam messages.
 > This isn't my impression — the Internal Security Forces have warned about
@@ -21,7 +32,7 @@ Record the screen with the app and a terminal side by side, or cut between them.
 
 ---
 
-## 0:25–0:55 — What I built first
+## 0:22–0:45 — What I built first
 
 > I trained a classifier on the Mendeley SMS phishing corpus — about six
 > thousand English messages labelled ham, spam, or smishing. Word and character
@@ -36,7 +47,7 @@ matrix appear.
 
 ---
 
-## 0:55–1:40 — The finding
+## 0:45–1:20 — The finding
 
 > Then I tested it on Lebanese messages I'd built from the patterns those reports
 > describe — in English, in Arabic, and in Arabizi, which is Arabic written in
@@ -54,20 +65,30 @@ matrix appear.
 
 ---
 
-## 1:40–2:05 — Why more ML wasn't the answer
+## 1:20–1:52 — I tried throwing more model at it
 
-> My instinct was to train harder. That can't work. The corpus is entirely
-> English, so every Arabic feature is zero for every training row — there's no
-> weight for the model to learn. And there's no public labelled Lebanese dataset
-> to swap in.
+> My instinct was to train harder, so I did. Logistic regression, an SVM, a
+> neural network, and then a transformer I trained from scratch — attention,
+> positional encodings, the whole thing.
 >
-> Accepting that was the turning point.
+> In-distribution they're all within three hundredths of each other. On Arabic
+> they range from forty-nine percent down to zero. The neural net is twelve times
+> worse than naive Bayes, and the transformer — the most sophisticated thing
+> here — scores exactly zero.
+>
+> Here's why. Seventy-three percent of the characters in an Arabic message never
+> appear in the training data, so those embeddings were never updated from random
+> initialisation. The transformer isn't reasoning about Arabic badly. It can't
+> represent it at all.
+>
+> Capacity wasn't the bottleneck. The data was. That was the turning point.
 
-**On screen:** the line in `src/lebanese.py` explaining this.
+**On screen:** `python3 eval/run_model_families.py`, then the Arabic row of
+`run_transformer.py` showing 0% recall next to 73% unseen characters.
 
 ---
 
-## 2:05–2:35 — What worked, and the demo
+## 1:52–2:22 — What worked, and the demo
 
 > Every scam in those reports does the same few things: impersonates an
 > institution, mentions money, applies time pressure, and asks you for a code or
@@ -84,7 +105,7 @@ matrix appear.
 
 ---
 
-## 2:35–2:50 — Attacking my own detector
+## 2:22–2:40 — Attacking my own detector
 
 > Then I attacked it myself, because a scam filter that's never been attacked is
 > untested. I rewrote the scams the way a real operator would — leetspeak,
@@ -101,7 +122,7 @@ matrix appear.
 
 ---
 
-## 2:50–3:00 — The part I am most glad I checked
+## 2:40–3:00 — The part I am most glad I checked
 
 > After a few rounds of fixing whatever my test set caught, it hit 100% recall
 > and zero false alarms. That felt like the finish line. It was not a result at
@@ -125,6 +146,7 @@ matrix appear.
 - [ ] `python3 src/train.py` output visible and legible (increase terminal font)
 - [ ] `python3 eval/run_transfer_eval.py` output visible
 - [ ] `python3 eval/run_adversarial.py` before/after columns visible
+- [ ] `python3 eval/run_model_families.py` + `run_transformer.py` (train it beforehand — it takes ~1 min, don't do it live)
 - [ ] App running: `streamlit run src/app.py`
 - [ ] Both live demos rehearsed — the contrast is the strongest 15 seconds
 - [ ] Keep to 3:00; the honest close matters more than extra results
