@@ -57,6 +57,18 @@ P("Does Off-the-Shelf Scam Detection Work in Lebanon? Measuring a Cross-Language
 P("Rayan El Chaar &nbsp;&middot;&nbsp; rayanchaar22@gmail.com &nbsp;&middot;&nbsp; "
   "LebNet Tech Fellows 2026, Option 2 (AI for Lebanon)", sub)
 
+# The submission form caps video uploads at 10 MB, so the demo video lives on
+# Drive and its link is carried here instead. Written by:
+#     echo "<drive-url>" > VIDEO_LINK.txt && python3 tools/build_report.py
+# and by "<github-url>" > GITHUB_LINK.txt for the repo.
+_links = []
+for label, fname in (("Demo video", "VIDEO_LINK.txt"), ("Code", "GITHUB_LINK.txt")):
+    f = Path(__file__).resolve().parent.parent / fname
+    if f.exists() and f.read_text().strip():
+        _links.append(f"<b>{label}:</b> {f.read_text().strip()}")
+if _links:
+    P(" &nbsp;&middot;&nbsp; ".join(_links), sub)
+
 P("1. Abstract", h)
 P("Since Lebanon's 2019 financial collapse, SMS and WhatsApp fraud has become a documented "
   "national problem, with public warnings from the Internal Security Forces, UNHCR Lebanon and "

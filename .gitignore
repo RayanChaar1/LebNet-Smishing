@@ -6,3 +6,5 @@ venv/
 models/
 data/raw/*.zip
 eval/transfer_results.json
+VIDEO_LINK.txt
+GITHUB_LINK.txt
