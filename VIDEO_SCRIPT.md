@@ -1,152 +1,164 @@
 # 3-minute demo video script
 
-Target: 3:00. Word counts assume ~150 wpm, so ~450 words of narration total.
-Record the screen with the app and a terminal side by side, or cut between them.
+**Measured: 3:15 of narration** (488 words at 150 wpm). With screen action for
+the live demo that lands around **3:40**. The first draft measured 4:38, so this
+is already a large cut — but it is still over three minutes, and you should
+decide which of the two options below you want before you start recording.
 
-**This script is slightly over 3:00 if read at a normal pace.** That is deliberate —
-it is easier to cut than to pad. If you run long, drop in this order:
+**Option A — read it as written (~3:40).** Fine if the reviewers treat "3 minutes"
+as approximate. Nothing is lost.
 
-1. The naive-Bayes-vs-neural-net comparison detail at 1:20 (keep the transformer's
-   0% and the 73%-unseen-characters explanation — that is the memorable part).
-2. The second live demo at 1:52 (keep the *scam* one; describe the receipt in words).
-3. The middle paragraph of the red-teaming section at 2:22.
+**Option B — land near 3:00.** Make these two cuts, which together save ~40s:
 
-Do **not** cut the closing section. Being the person who caught their own
-overfitting and reported it is worth more than any accuracy number here.
+- In *The finding* (0:38), drop the third paragraph ("That Arabizi number is easy
+  to misread...") and instead say one line while the panel is up:
+  *"It flags a quarter of scams and an eighth of normal messages — it isn't being
+  cautious, it isn't discriminating at all."*
+- In *Attacking it myself* (2:05), drop the middle paragraph and keep:
+  *"One Arabic accent mark evaded detection sixty-seven percent of the time.
+  After normalising that away, the worst attack drops to seven."*
+
+I would take Option B. The closing section is the strongest thing in the video and
+it lands harder when the run-up is tight.
+
+Read at a normal pace. Rushing to fit more in stops it sounding like you know
+the material.
 
 ---
 
-## 0:00–0:22 — The problem (talking head or title slide)
+## 0:00–0:20 — The problem
 
 > Since the 2019 collapse, Lebanese phones have been flooded with scam messages.
-> This isn't my impression — the Internal Security Forces have warned about
-> WhatsApp fraud rings, SMEX has documented gangs targeting Whish Money users,
-> and UNHCR Lebanon keeps issuing alerts about scams that impersonate cash
-> assistance to refugees. The people being targeted are often the ones who can
-> least afford to lose the money.
+> The Internal Security Forces, SMEX and UNHCR Lebanon have all issued public
+> warnings — fake job offers, fraud rings targeting Whish Money, scams
+> impersonating cash assistance to refugees.
 >
-> So I asked a simple question: if I take the scam-detection data that's publicly
-> available and build a detector, does it actually protect someone in Lebanon?
+> So: if I build a detector from publicly available scam data, does it protect
+> anyone here?
 
 **On screen:** the three source headlines (ISF / SMEX / UNHCR).
 
 ---
 
-## 0:22–0:45 — What I built first
+## 0:20–0:38 — What I built first
 
-> I trained a classifier on the Mendeley SMS phishing corpus — about six
-> thousand English messages labelled ham, spam, or smishing. Word and character
-> n-grams, plus handcrafted signals like whether there's a link or a currency
-> amount. I compared naive Bayes, logistic regression and a linear SVM.
+> I trained a classifier on six thousand English SMS messages — the standard
+> public phishing corpus. Naive Bayes, logistic regression, an SVM.
 >
-> It worked. 97.7% accuracy, and it caught 100% of the smishing in its own test
-> set. On paper, that's a finished project.
+> Ninety-eight percent accuracy. It caught a hundred percent of the smishing in
+> its own test set. On paper, done.
 
-**On screen:** run `python3 src/train.py`, let the results table and confusion
-matrix appear.
+**On screen:** `python3 tools/demo.py baseline`
+
+*(Not `src/train.py` — 18 seconds of dead air. Run it before recording if you
+want the confusion matrix sitting in scrollback.)*
 
 ---
 
-## 0:45–1:20 — The finding
+## 0:38–1:08 — The finding
 
-> Then I tested it on Lebanese messages I'd built from the patterns those reports
-> describe — in English, in Arabic, and in Arabizi, which is Arabic written in
-> Latin letters with digits for sounds English doesn't have.
+> Then I tested it on Lebanese messages — English, Arabic, and Arabizi, which is
+> Arabic written in Latin letters with digits for sounds English doesn't have.
 >
-> Recall fell from 100% to 64%. On Arabizi it caught one scam in four.
-> And it was wrongly flagging almost half of completely ordinary messages.
+> Recall fell from a hundred percent to sixty-four. On Arabizi, one scam in four
+> — while flagging almost half of ordinary messages.
 >
-> The Arabizi number is the one that matters, and it's easy to misread. It flagged
-> 25% of scams and 13% of normal messages — so it isn't being cautious, it isn't
-> discriminating at all. It calls almost everything safe because it recognises
-> nothing.
+> That Arabizi number is easy to misread. It flags a quarter of scams and an
+> eighth of normal messages. It isn't being cautious — it isn't discriminating at
+> all. It calls everything safe because it recognises nothing.
 
-**On screen:** run `python3 eval/run_transfer_eval.py`; highlight the Arabizi row.
+**On screen:** `python3 tools/demo.py finding` — the Arabizi row is already marked.
 
 ---
 
-## 1:20–1:52 — I tried throwing more model at it
+## 1:08–1:35 — More model doesn't help
 
-> My instinct was to train harder, so I did. Logistic regression, an SVM, a
-> neural network, and then a transformer I trained from scratch — attention,
-> positional encodings, the whole thing.
+> My instinct was to train harder, so I did — a neural network, and a transformer
+> I wrote from scratch.
 >
 > In-distribution they're all within three hundredths of each other. On Arabic
-> they range from forty-nine percent down to zero. The neural net is twelve times
-> worse than naive Bayes, and the transformer — the most sophisticated thing
-> here — scores exactly zero.
+> they range from forty-nine percent to zero. The transformer scores zero.
 >
-> Here's why. Seventy-three percent of the characters in an Arabic message never
-> appear in the training data, so those embeddings were never updated from random
-> initialisation. The transformer isn't reasoning about Arabic badly. It can't
-> represent it at all.
+> Here's why: seventy-three percent of the characters in an Arabic message never
+> appear in training, so those embeddings were never trained. It isn't reasoning
+> about Arabic badly — it can't represent it at all.
 >
-> Capacity wasn't the bottleneck. The data was. That was the turning point.
+> Capacity was never the bottleneck. The data was.
 
-**On screen:** `python3 eval/run_model_families.py`, then the Arabic row of
-`run_transformer.py` showing 0% recall next to 73% unseen characters.
+**On screen:** `python3 tools/demo.py capacity`
 
 ---
 
-## 1:52–2:22 — What worked, and the demo
+## 1:35–2:05 — What worked
 
 > Every scam in those reports does the same few things: impersonates an
 > institution, mentions money, applies time pressure, and asks you for a code or
-> a click. That structure survives translation, so I scored it directly instead
-> of learning it, and routed messages by language.
+> a click. That structure survives translation — so I scored it directly instead
+> of learning it.
 
-**On screen — do these two live in the app:**
+**On screen — do these live in the app:**
 
-1. Paste the fake Whish transfer in Arabizi → flagged, with reasons listed.
-2. Paste the **real** OMT receipt in Arabizi → not flagged.
+1. Paste the fake Whish transfer → flagged, with the reasons listed.
+2. Paste the **real** OMT receipt → not flagged.
 
 > Both mention money. Both name a Lebanese institution. Only one asks you for
 > something — and that single rule removed most of the false alarms.
 
 ---
 
-## 2:22–2:40 — Attacking my own detector
+## 2:05–2:28 — Attacking it myself
 
-> Then I attacked it myself, because a scam filter that's never been attacked is
-> untested. I rewrote the scams the way a real operator would — leetspeak,
-> spelled-out domains, Arabic diacritics.
+> Then I attacked it, because a filter that's never been attacked is untested.
 >
-> A single Arabic accent mark — invisible when you read it — evaded detection
-> 67% of the time. And the rule I'd added to stop false alarms turned out to be a
-> door: append "do not share this code" to a scam and it walked straight through.
-> I'd built the bypass myself while trying to make it friendlier.
+> One Arabic accent mark — invisible when you read it — evaded detection
+> sixty-seven percent of the time. And the rule I'd added to reduce false alarms
+> was a door: append "do not share this code" and a scam walked straight through.
+> I built that bypass myself, making it friendlier.
 >
-> After normalising all of that away, the worst attack drops to 7%.
+> Normalised away, the worst attack now drops to seven percent.
 
-**On screen:** `python3 eval/run_adversarial.py`, before/after columns.
+**On screen:** `python3 tools/demo.py adversarial`
+
+*(Fallback if the app misbehaved earlier: `python3 tools/demo.py live`.)*
 
 ---
 
-## 2:40–3:00 — The part I am most glad I checked
+## 2:28–2:50 — The part I'm most glad I checked
 
-> After a few rounds of fixing whatever my test set caught, it hit 100% recall
-> and zero false alarms. That felt like the finish line. It was not a result at
-> all — I had been tuning against my own test data.
+> After a few rounds of fixing whatever my test set caught, it read a hundred
+> percent recall. That felt like the finish line.
 >
-> So I wrote fresh sets afterwards and ran each once. Two independent held-out
-> batches agree: about 75% recall, not 100.
+> It wasn't a result. I'd been tuning against my own test data. I wrote fresh sets
+> afterwards and ran each once — both land near seventy-five.
 >
-> The best failure: a friend texting "can you confirm you got the transfer?"
-> gets flagged, because structurally it is a scam — institution, money, a request
-> to confirm. What's missing isn't vocabulary, it's knowing who is speaking.
->
-> So the finding stands twice over. A detector trained somewhere else fails
-> quietly where people here are most exposed — and a detector tuned on its own
-> test set will lie to you about it.
+> So the finding stands twice over. A detector trained somewhere else fails quietly
+> where people here are most exposed — and one tuned on its own test set will lie
+> to you about it.
+
+**On screen:** `python3 tools/demo.py honesty` — leave the v4 row up while you
+deliver the last two sentences.
+
+---
+
+## If you still run long
+
+Cut in this order:
+
+1. The neural-net-versus-naive-Bayes sentence at 1:08 — keep the transformer's
+   zero and the seventy-three percent, which is the memorable part.
+2. The second live demo — keep the scam, describe the receipt in one sentence.
+3. The middle paragraph at 2:05.
+
+**Do not cut the closing section.** Being the person who caught their own
+overfitting and published the lower number is the strongest thing here.
 
 ---
 
 ## Recording checklist
 
-- [ ] `python3 src/train.py` output visible and legible (increase terminal font)
-- [ ] `python3 eval/run_transfer_eval.py` output visible
-- [ ] `python3 eval/run_adversarial.py` before/after columns visible
-- [ ] `python3 eval/run_model_families.py` + `run_transformer.py` (train it beforehand — it takes ~1 min, don't do it live)
+- [ ] `python3 src/train.py` run **before** recording (18.5s — not on camera)
+- [ ] `python3 -m pytest tests/ -q` → 28 passed
 - [ ] App running: `streamlit run src/app.py`
-- [ ] Both live demos rehearsed — the contrast is the strongest 15 seconds
-- [ ] Keep to 3:00; the honest close matters more than extra results
+- [ ] Terminal ≥80 columns, font 16–18pt, dark theme, `clear` between scenes
+- [ ] `python3 tools/demo.py all` once as a dry run
+- [ ] Live demo rehearsed — it is the most persuasive fifteen seconds in the video
