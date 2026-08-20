@@ -267,10 +267,10 @@ F1) and beat word n-grams alone (0.896). The eleven handcrafted signals are weak
 in isolation (0.626) and add only +0.004 over word+char — cheap, not important.
 
 **Is it just a URL detector?** No. Flagging on URL presence alone scores **0%
-recall** on the rule path, because Arabic and Arabizi scams name a link in words
-rather than embedding one. Removing each signal family in turn: credential
-request −52% recall, money −43%, urgency −22%, recruitment −17%, impersonation
-−11%, account_threat −2%.
+recall** on the rule path (85% for the full scorer), because Arabic and Arabizi
+scams name a link in words rather than embedding one. Removing each signal family
+in turn: credential request −47% recall, money −35%, urgency −16%, recruitment
+−11%, impersonation −11%, account_threat −2%.
 
 **A result against my own design:** the `pay_first` family contributes **+0%** —
 one of the six earns nothing and is redundant with the others. I left it in place
@@ -278,8 +278,8 @@ rather than deleting it, because removing it would change the shipped system and
 there is no unused held-out batch left to re-validate against. It is dead weight,
 documented as such.
 
-**Threshold.** A sweep shows 3 sits at a genuine knee (91% recall / 0% false
-alarms on the rule path); 4 collapses to 46%, while 2 reaches 100% recall at 10%
+**Threshold.** A sweep shows 3 sits at a genuine knee (85% recall / 5% false
+alarms on the rule path); 4 collapses to 49%, while 2 reaches 100% recall at 25%
 false alarms. For a protective tool, 2 is arguably the better operating point —
 a missed scam costs money, a false alarm costs a moment — and the choice is a
 product decision rather than a technical one.
@@ -325,7 +325,7 @@ Everything runs offline on CPU; no API keys.
 | `src/lebanese.py` | Language detection, Arabizi normalisation, the four-signal scorer |
 | `src/detector.py` | Routes each message to whichever component can judge it |
 | `src/app.py` | Streamlit checker with per-signal explanations |
-| `eval/lebanon_probes.jsonl` | 145 Lebanese probes in three batches (v1/v2 development, v3 held out) |
+| `eval/lebanon_probes.jsonl` | 186 Lebanese probes in four batches (v1/v2 development, v3 contaminated, v4 held out) |
 | `eval/run_transfer_eval.py` | Transfer-gap measurement, baseline vs routed, per batch, with bootstrap CIs |
 
 ## Model selection

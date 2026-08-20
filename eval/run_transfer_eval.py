@@ -9,6 +9,7 @@ OMT, Alfa, fresh dollars, UNHCR cash assistance).
 Probe batches
 -------------
 v1 (54 probes) - one attack pattern per language, written first.
+v3 (40) / v4 (41) - see section 3 of the output for what each is worth.
 v2 (51 probes) - written afterwards specifically to be harder, and frozen before
     any change was made to the detector:
       * code-switched text, since real Lebanese messages mix all three registers
@@ -23,7 +24,7 @@ Forces, UNHCR Lebanon and SMEX; they are author-written probes, not collected
 traffic, so they test pattern generalisation rather than memorisation.
 
 Reported per language and per batch: recall on scams, false-alarm rate on
-legitimate messages, and bootstrap 95% intervals, because 105 probes is a small
+legitimate messages, and bootstrap 95% intervals, because 186 probes is a small
 sample and point estimates alone would overstate precision.
 """
 
